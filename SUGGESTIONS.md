@@ -543,6 +543,10 @@ test (`thresholds.ts`, the catalogue), so a guide cannot contradict the runner. 
 nothing from the OIR book, the ssbcrackexams.com pictures or situations, or `corpus/`. No byline (owner, 2026-10-22).
 Each goes in `PUBLIC_PAGES` (the sitemap follows). Agreed order: the SSB overview, then OIR.
 
+**2026-10-23:** the SSB overview is live at `/ssb-interview` (`src/guides/ssb-interview.ts`, the pattern for the rest:
+facts sourced, figures from code, a copy guard and a word budget in its test). OIR next. The UPSC notice publishes no
+OIR count and no per-test timings; a guide that states one says it is as candidates report it.
+
 ### Register with Google Search Console and Bing Webmaster Tools
 
 The owner's step: verify `cadetprep.in` (a DNS TXT record at GoDaddy) in both and submit `/sitemap.xml`. Bing feeds

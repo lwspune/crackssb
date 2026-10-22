@@ -33,7 +33,7 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2768 tests passing · npm test        lint clean · npm run lint        npm run build green
+2781 tests passing · npm test        lint clean · npm run lint        npm run build green
 243 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
@@ -105,7 +105,8 @@ today. Google Cloud project `cadetprep-512117`, client "CadetPrep web". Sign-ups
 **Public pages, SEO and GEO (D43).** A visitor with no session sees the landing page at `/` (the proxy rewrites to
 `/welcome`, `entryFor` in `routing.ts`); someone signed in gets Home. `PUBLIC_PAGES` is the sitemap; `robots.txt` lets
 every crawler in, AI ones included; `metadataBase` makes `cadetprep.in` canonical; the share image and icons are drawn by
-`next/og`. Guides per test are next (SUGGESTIONS.md).
+`next/og`. Guides: `/ssb-interview` (the five days, `src/guides/ssb-interview.ts`: official facts cite the UPSC notice, timings
+from the runner's config, standards from `thresholds.ts`; OIR gets no numbers, ours are a mock's). One per test next (SUGGESTIONS.md).
 
 **Layered access (D25).** Staff also reach the student app and the superadmin reaches all three, through a switcher.
 Staff tests are flagged `by_staff` by the database and must stay out of results and item statistics.
@@ -236,7 +237,7 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2768 tests (never touches the database)
+npm test              # 2781 tests (never touches the database)
 npm run test:db       # 243 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000
