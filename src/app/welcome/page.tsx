@@ -5,8 +5,9 @@ import { jsonLd, siteJsonLd } from '@/lib/site.ts';
 import { GoogleSignIn } from '@/ui/auth/GoogleSignIn.tsx';
 import { BRAND } from '@/ui/brand.ts';
 import { CATALOG, SSB_DAYS, entriesForDay } from '@/ui/catalog.ts';
-import { ArrowIcon, Mark } from '@/ui/icons.tsx';
+import { ArrowIcon } from '@/ui/icons.tsx';
 import { Contours, StatusBadge } from '@/ui/parts.tsx';
+import { PublicFooter, PublicHeader } from '@/ui/public/PublicChrome.tsx';
 
 /**
  * The landing page: what a visitor with no session sees at `/` (the proxy
@@ -34,32 +35,12 @@ const STEPS = [
   { title: 'Get marked.', line: 'Photograph your sheet. A mentor marks your own words.' },
 ];
 
-function Wordmark() {
-  return (
-    <span className="flex items-center gap-2.5">
-      <span className="grid size-9 place-items-center rounded-lg bg-white/5 ring-1 ring-white/10">
-        <Mark width={22} height={22} className="text-navy-accent" />
-      </span>
-      <span className="text-lg font-bold tracking-tight">
-        {BRAND.lead}<span className="text-navy-accent">{BRAND.accent}</span>
-      </span>
-    </span>
-  );
-}
-
 export default function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />
 
-      <header data-surface="navy" className="bg-navy text-navy-foreground">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6 md:px-10">
-          <Wordmark />
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-navy-ring">
-            Sign in
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
 
       <main>
         <section data-surface="navy" aria-labelledby="hero-h" className="relative isolate overflow-hidden bg-navy text-navy-foreground">
@@ -102,7 +83,12 @@ export default function LandingPage() {
           </section>
 
           <section aria-labelledby="days-h" className="mt-16">
-            <h2 id="days-h" className="text-xl font-bold tracking-tight">The SSB, day by day</h2>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="days-h" className="text-xl font-bold tracking-tight">The SSB, day by day</h2>
+              <Link href="/ssb-interview" className="-mr-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-brand-accent hover:underline">
+                Full guide <ArrowIcon width={16} height={16} />
+              </Link>
+            </div>
             <ol className="mt-6 divide-y rounded-xl border bg-card shadow-card">
               {SSB_DAYS.map(({ day, title, summary }) => (
                 <li key={day} className="grid gap-3 p-5 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-6 sm:p-6">
@@ -144,15 +130,7 @@ export default function LandingPage() {
         </div>
       </main>
 
-      <footer className="mx-auto mt-16 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 border-t px-4 py-8 text-sm text-muted-foreground sm:px-6 md:px-10">
-        <span>
-          {BRAND.name} · {BRAND.domain}
-        </span>
-        <nav aria-label="Footer" className="flex gap-2">
-          <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 hover:underline">Privacy</Link>
-          <Link href="/login" className="inline-flex min-h-11 items-center px-2 hover:underline">Sign in</Link>
-        </nav>
-      </footer>
+      <PublicFooter />
     </>
   );
 }
