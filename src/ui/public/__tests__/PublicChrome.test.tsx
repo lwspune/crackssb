@@ -33,4 +33,9 @@ describe('PublicFooter', () => {
     expect([pyq.getAttribute('href'), pyq.target]).toEqual(['https://www.pyqvault.com', '_blank']);
     expect(screen.getByRole('link', { name: /attempts calculator/i }).getAttribute('href')).toBe('/attempts-calculator');
   });
+
+  it('links the age limits from every public page, so search engines find them', () => {
+    render(<PublicFooter />);
+    expect(screen.getByRole('link', { name: /^age limits$/i }).getAttribute('href')).toBe('/age-limit');
+  });
 });

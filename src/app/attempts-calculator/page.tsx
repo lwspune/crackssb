@@ -66,6 +66,7 @@ export default function AttemptsCalculatorPage() {
             <ul className="list-disc space-y-2 pl-5 text-muted-foreground marker:text-brand-accent">
               {ATTEMPTS_PAGE.how.map((line) => <li key={line}>{line}</li>)}
             </ul>
+            <Link href="/age-limit" className="mt-3 inline-flex min-h-11 items-center font-semibold text-brand-accent hover:underline">Age limits, exam by exam</Link>
           </Section>
 
           <Section id="faq-h" title="Questions">

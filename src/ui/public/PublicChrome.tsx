@@ -68,6 +68,7 @@ export function PublicFooter() {
       <nav aria-label="Footer" className="flex flex-wrap gap-2">
         <Link href="/ssb-interview" className="inline-flex min-h-11 items-center px-2 hover:underline">SSB guide</Link>
         <Link href="/attempts-calculator" className="inline-flex min-h-11 items-center px-2 hover:underline">Attempts calculator</Link>
+        <Link href="/age-limit" className="inline-flex min-h-11 items-center px-2 hover:underline">Age limits</Link>
         <a href={PYQ_VAULT} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center px-2 hover:underline">
           Written exam: PYQ Vault<span className="sr-only"> (opens in a new tab)</span>
         </a>
