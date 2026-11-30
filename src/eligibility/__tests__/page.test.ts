@@ -17,7 +17,7 @@ describe('ATTEMPTS_PAGE', () => {
 
   it('says what is kept and who keeps it, before anyone types a number', () => {
     const lead = ATTEMPTS_PAGE.answer.join(' ');
-    expect(lead).toMatch(/mobile number and city/i);
+    expect(lead).toMatch(/candidate’s name, a mobile number and city/i);
     expect(lead).toMatch(/CadetPrep/);
     expect(lead).not.toMatch(/nothing is sent|nothing leaves/i);
   });

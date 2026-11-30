@@ -19,7 +19,8 @@ export type Stage =
 export interface Profile {
   readonly dob: IsoDate;
   readonly gender: 'male' | 'female';
-  readonly marital: 'unmarried' | 'married' | 'widowed-divorced';
+  /** Not asked of a child under Class 11 aiming at no officer entry (D46): counts as unmarried. */
+  readonly marital?: 'unmarried' | 'married' | 'widowed-divorced';
   readonly stage: Stage;
   /** Class 12 subjects, once chosen: Physics, Chemistry and Maths; Physics and Maths without Chemistry; other. */
   readonly stream?: 'pcm' | 'pm' | 'other';
@@ -160,12 +161,13 @@ function subjects(entry: Entry, p: Profile): Check {
 }
 
 function personal(entry: Entry, p: Profile): Check {
+  const marital = p.marital ?? 'unmarried';
   if (entry.menOnly && p.gender === 'female') return { fail: 'Men only.' };
-  if (entry.marital === 'unmarried' && p.marital !== 'unmarried') return { fail: 'Unmarried candidates only.' };
+  if (entry.marital === 'unmarried' && marital !== 'unmarried') return { fail: 'Unmarried candidates only.' };
   if (entry.marital === 'ota') {
-    if (p.gender === 'male' && p.marital !== 'unmarried') return { fail: 'Unmarried men only; widowed or divorced women may apply.' };
-    if (p.gender === 'female' && p.marital === 'married') return { fail: 'Unmarried women, or issueless widows and divorcees, only.' };
-    if (p.gender === 'female' && p.marital === 'widowed-divorced') return { note: 'Widows and divorcees: issueless, and not remarried.' };
+    if (p.gender === 'male' && marital !== 'unmarried') return { fail: 'Unmarried men only; widowed or divorced women may apply.' };
+    if (p.gender === 'female' && marital === 'married') return { fail: 'Unmarried women, or issueless widows and divorcees, only.' };
+    if (p.gender === 'female' && marital === 'widowed-divorced') return { note: 'Widows and divorcees: issueless, and not remarried.' };
   }
   return null;
 }

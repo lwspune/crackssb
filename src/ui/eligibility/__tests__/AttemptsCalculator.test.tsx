@@ -13,13 +13,76 @@ function fill(dob: string, now: string, contact = true) {
   fireEvent.change(screen.getByLabelText(/date of birth/i), { target: { value: dob } });
   fireEvent.change(screen.getByLabelText(/^studying now/i), { target: { value: now } });
   if (!contact) return;
+  fireEvent.change(screen.getByLabelText(/^candidate’s name/i), { target: { value: 'Test Candidate' } });
   fireEvent.change(screen.getByLabelText(/^mobile number/i), { target: { value: '98765 43210' } });
   fireEvent.change(screen.getByLabelText(/^city/i), { target: { value: 'Pune' } });
   fireEvent.click(screen.getByLabelText(/i agree to cadetprep/i));
 }
 const check = () => fireEvent.click(screen.getByRole('button', { name: /see my attempts/i }));
 
-describe('AttemptsCalculator (D44)', () => {
+const order = () => screen.getAllByRole('article').map((a) => a.querySelector('h3')?.textContent);
+
+describe('AttemptsCalculator (D44, D46)', () => {
+  it('lists entries by their first sitting, earliest first: RIMC in June before RMS in December', async () => {
+    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    fill('2015-01-01', 'class-7');
+    check();
+    await screen.findAllByRole('article');
+    expect(order().slice(0, 3)).toEqual(['RIMC Dehradun, Class 8', 'Rashtriya Military School, Class 9', 'Sainik School, Class 9']);
+    expect(order()[3]).toBe('NDA');
+  });
+
+  it('puts the exam aimed for first, marked, and saves the choice', async () => {
+    const save = saved();
+    render(<AttemptsCalculator today={TODAY} save={save} />);
+    fill('2015-01-01', 'class-7');
+    fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'aissee' } });
+    check();
+    await screen.findAllByRole('article');
+    expect(order()[0]).toBe('Sainik School, Class 9');
+    expect(within(screen.getAllByRole('article')[0]).getByText(/your choice/i)).toBeTruthy();
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ exam: 'aissee' }));
+  });
+
+  it('says so first when the exam aimed for is not open, and why; the rest still show', async () => {
+    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    fill('2015-01-01', 'class-7');
+    fireEvent.click(screen.getByLabelText(/^female$/i));
+    fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'tes' } });
+    fireEvent.click(screen.getByLabelText(/^unmarried$/i));
+    check();
+    const note = await screen.findByRole('status');
+    expect(note.textContent).toMatch(/army tes.*not open to you.*men only/i);
+    expect(order()[0]).toBe('RIMC Dehradun, Class 8');
+  });
+
+  it('asks marital status, with nothing chosen, from Class 11 or for an officer exam; not for a younger child', async () => {
+    const save = saved();
+    render(<AttemptsCalculator today={TODAY} save={save} />);
+    fill('2015-01-01', 'class-7');
+    expect(screen.queryByRole('group', { name: /marital status/i })).toBeNull();
+    fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'nda' } });
+    const marital = screen.getByRole('group', { name: /marital status/i });
+    expect(within(marital).getAllByRole('radio').some((r) => (r as HTMLInputElement).checked)).toBe(false);
+    check();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/marital/i);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText(/^unmarried$/i));
+    check();
+    await screen.findAllByRole('article');
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ marital: 'unmarried', exam: 'nda' }));
+  });
+
+  it('needs the candidate’s name', async () => {
+    const save = saved();
+    render(<AttemptsCalculator today={TODAY} save={save} />);
+    fill('2016-05-10', 'class-5');
+    fireEvent.change(screen.getByLabelText(/^candidate’s name/i), { target: { value: '' } });
+    check();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/name/i);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('asks only what the answer needs: subjects from Class 11, degree and year only in college', () => {
     render(<AttemptsCalculator today={TODAY} save={saved()} />);
     expect(screen.queryByLabelText(/class 12 subjects/i)).toBeNull();
@@ -41,12 +104,15 @@ describe('AttemptsCalculator (D44)', () => {
     expect(screen.getByLabelText(/18 or over, or a parent or guardian/i)).toBeTruthy();
   });
 
-  it('shows no results until the number, city and consent are in, and saves nothing until then', async () => {
+  it('shows no results until the name, number, city and consent are in, and saves nothing until then', async () => {
     const save = saved();
     render(<AttemptsCalculator today={TODAY} save={save} />);
     fill('2016-05-10', 'class-5', false);
     check();
-    expect((await screen.findByRole('alert')).textContent).toMatch(/mobile/i);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/name/i);
+    fireEvent.change(screen.getByLabelText(/^candidate’s name/i), { target: { value: 'Test Candidate' } });
+    check();
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/mobile/i));
     expect(screen.queryByRole('article')).toBeNull();
     expect(save).not.toHaveBeenCalled();
   });
@@ -57,10 +123,13 @@ describe('AttemptsCalculator (D44)', () => {
     fill('2016-05-10', 'class-5');
     check();
     const card = await screen.findByRole('article', { name: /sainik school, class 6/i });
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ phone: '98765 43210', city: 'Pune', consent: true, dob: '2016-05-10', stage: { kind: 'school', cls: 5 }, website: '' }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ name: 'Test Candidate', phone: '98765 43210', city: 'Pune', consent: true, dob: '2016-05-10', stage: { kind: 'school', cls: 5 }, website: '' }));
     expect(within(card).getByText(/AISSEE 2027/)).toBeTruthy();
     expect(within(card).getByText(/applications close 2 dec 2026/i)).toBeTruthy();
-    expect((within(card).getByRole('link', { name: /aissee class 6 mocks/i }) as HTMLAnchorElement).href).toBe('https://www.pyqvault.com/mock/exam/aissee-6');
+    const pyq = within(card).getByRole('link', { name: /aissee class 6 mocks.*opens in a new tab/i }) as HTMLAnchorElement;
+    expect(pyq.href).toBe('https://www.pyqvault.com/mock/exam/aissee-6');
+    expect(pyq.target).toBe('_blank');
+    expect(pyq.rel).toMatch(/noopener/);
   });
 
   it('shows the server’s refusal and no results when the save fails', async () => {
@@ -76,6 +145,7 @@ describe('AttemptsCalculator (D44)', () => {
     render(<AttemptsCalculator today={TODAY} save={saved()} />);
     fill('2010-01-15', 'class-11');
     fireEvent.change(screen.getByLabelText(/class 12 subjects/i), { target: { value: 'pcm' } });
+    fireEvent.click(screen.getByLabelText(/^unmarried$/i));
     check();
     const nda = await screen.findByRole('article', { name: /^nda/i });
     expect(within(nda).getByText(/^3 sittings$/i)).toBeTruthy();

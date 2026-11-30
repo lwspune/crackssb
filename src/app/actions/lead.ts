@@ -29,7 +29,7 @@ export async function saveLead(input: LeadInput & { readonly website?: string })
   const profile: Profile = {
     dob: lead.dob,
     gender: lead.gender,
-    marital: lead.marital,
+    ...(lead.marital ? { marital: lead.marital } : {}),
     stage: input.stage,
     ...(lead.stream ? { stream: lead.stream } : {}),
     ...(lead.degree ? { degree: lead.degree } : {}),
@@ -37,6 +37,7 @@ export async function saveLead(input: LeadInput & { readonly website?: string })
   const open = checkEligibility(profile, today).filter((r) => r.sittings.length > 0).map((r) => r.entry.id);
 
   const { error } = await createSupabaseAdmin().rpc('submit_lead', {
+    p_name: lead.name, p_exam_interest: lead.exam,
     p_phone: lead.phone, p_city: lead.city, p_consent_text: lead.consentText, p_dob: lead.dob, p_gender: lead.gender,
     p_marital: lead.marital, p_stage: lead.stage, p_cls: lead.cls, p_college_year: lead.collegeYear,
     p_degree_length: lead.degreeLength, p_stream: lead.stream, p_degree: lead.degree, p_entries_open: open,

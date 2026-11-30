@@ -16,7 +16,7 @@ export const ATTEMPTS_PAGE = {
     'Attempts calculator for NDA, CDS, AFCAT, Army TES, Sainik Schools (AISSEE), RMS and RIMC: every sitting left by date of birth and class, from the official notices.',
   answer: [
     'Enter your date of birth and where you study. See every sitting left for NDA, CDS, AFCAT, Army TES, Sainik Schools, RMS and RIMC, from the latest official notices.',
-    'We ask for a mobile number and city, and CadetPrep keeps them with your answers to contact you about preparation.',
+    'We ask for the candidate’s name, a mobile number and city, and CadetPrep keeps them with your answers to contact you about preparation.',
   ],
   reviewed: '2026-11-30',
   how: [

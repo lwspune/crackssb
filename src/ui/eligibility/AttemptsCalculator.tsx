@@ -10,8 +10,8 @@ import { checkEligibility } from '@/eligibility/engine.ts';
 import type { EntryResult, Profile, SittingResult, Stage } from '@/eligibility/engine.ts';
 import { PYQ_VAULT } from '@/eligibility/entries.ts';
 import type { Notice } from '@/eligibility/entries.ts';
-import { CONSENT_TEXT, parseLead } from '@/eligibility/lead.ts';
-import type { LeadField, LeadInput } from '@/eligibility/lead.ts';
+import { CONSENT_TEXT, EXAM_FAMILIES, familyOf, needsMarital, parseLead } from '@/eligibility/lead.ts';
+import type { ExamFamily, LeadField, LeadInput } from '@/eligibility/lead.ts';
 import { INPUT } from '@/ui/staff/PasswordField.tsx';
 
 /**
@@ -51,17 +51,17 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   );
 }
 
-function Choice<T extends string>({ name, legend, value, options, onChange }: { name: string; legend: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+function Choice<T extends string>({ name, legend, value, options, onChange, firstId, invalid }: { name: string; legend: string; value: T | ''; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; firstId?: string; invalid?: boolean }) {
   return (
-    <fieldset>
+    <fieldset aria-invalid={invalid}>
       <legend className="text-sm font-semibold">{legend}</legend>
       <div className="mt-1.5 flex flex-wrap gap-2">
-        {options.map(([v, label]) => (
+        {options.map(([v, label], i) => (
           <label
             key={v}
             className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border bg-card px-4 text-base shadow-card has-[:checked]:border-brand-accent has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
           >
-            <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="size-4 accent-[hsl(var(--brand))]" />
+            <input id={i === 0 ? firstId : undefined} type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="size-4 accent-[hsl(var(--brand))]" />
             {label}
           </label>
         ))}
@@ -79,18 +79,24 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
   const [degree, setDegree] = useState<'' | NonNullable<Profile['degree']>>('');
   const [year, setYear] = useState(1);
   const [of, setOf] = useState(3);
-  const [marital, setMarital] = useState<Profile['marital']>('unmarried');
+  const [marital, setMarital] = useState<'' | NonNullable<Profile['marital']>>('');
+  const [exam, setExam] = useState<'' | ExamFamily>('');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [consent, setConsent] = useState(false);
   const website = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ field?: LeadField; message: string } | null>(null);
-  const [results, setResults] = useState<{ list: EntryResult[]; schoolsFirst: boolean } | null>(null);
+  const [results, setResults] = useState<{ list: EntryResult[]; exam: ExamFamily | null } | null>(null);
 
   const inCollege = now === 'college';
   const showDegree = inCollege || now === 'graduate';
-  const ids: Partial<Record<LeadField, string>> = { phone: `${uid}-phone`, city: `${uid}-city`, consent: `${uid}-consent`, dob: `${uid}-dob` };
+  const stage = stageOf(now, year, of);
+  const askMarital = needsMarital(stage, exam || undefined);
+  const ids: Partial<Record<LeadField, string>> = {
+    name: `${uid}-name`, phone: `${uid}-phone`, city: `${uid}-city`, consent: `${uid}-consent`, dob: `${uid}-dob`, marital: `${uid}-marital`,
+  };
   const invalid = (f: LeadField) => (error?.field === f ? true : undefined);
 
   async function submit(e: FormEvent) {
@@ -98,13 +104,15 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
     if (pending) return;
     const day = today ?? localToday();
     const input: LeadInput = {
+      name,
       phone,
       city,
       consent,
       dob,
       gender,
-      marital: pastClass10(now) ? marital : 'unmarried',
-      stage: stageOf(now, year, of),
+      stage,
+      ...(exam ? { exam } : {}),
+      ...(askMarital && marital ? { marital } : {}),
       ...(pastClass10(now) && stream ? { stream } : {}),
       ...(showDegree && degree ? { degree } : {}),
     };
@@ -125,8 +133,7 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
         setError({ field: saved.field, message: saved.message });
         return;
       }
-      const cls = input.stage.kind === 'school' ? input.stage.cls : 13;
-      setResults({ list: checkEligibility(input, day), schoolsFirst: cls <= 8 });
+      setResults({ list: checkEligibility(input, day), exam: exam || null });
     } catch {
       setResults(null);
       setError({ message: 'Could not save. Check your connection and try again.' });
@@ -150,9 +157,15 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
               <option value="graduate">Graduate</option>
             </select>
           </Field>
-          <div className="sm:col-span-2">
+          <div>
             <Choice name={`${uid}-gender`} legend="Gender" value={gender} options={[['male', 'Male'], ['female', 'Female']]} onChange={setGender} />
           </div>
+          <Field id={`${uid}-exam`} label="Exam you’re aiming for (optional)">
+            <select id={`${uid}-exam`} value={exam} onChange={(e) => setExam(e.target.value as typeof exam)} className={INPUT}>
+              <option value="">Any: show me everything</option>
+              {EXAM_FAMILIES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </select>
+          </Field>
           {pastClass10(now) && (
             <Field id={`${uid}-stream`} label="Class 12 subjects">
               <select id={`${uid}-stream`} value={stream} onChange={(e) => setStream(e.target.value as typeof stream)} className={INPUT}>
@@ -187,19 +200,34 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
               </Field>
             </div>
           )}
-          {pastClass10(now) && (
+          {askMarital && (
             <div className="sm:col-span-2">
               <Choice
-                name={`${uid}-marital`}
+                name={`${uid}-marital-choice`}
                 legend="Marital status"
                 value={marital}
                 options={[['unmarried', 'Unmarried'], ['married', 'Married'], ['widowed-divorced', 'Widowed or divorced']]}
                 onChange={setMarital}
+                firstId={`${uid}-marital`}
+                invalid={invalid('marital')}
               />
             </div>
           )}
 
           <div className="grid gap-5 border-t pt-5 sm:col-span-2 sm:grid-cols-2">
+            <Field id={`${uid}-name`} label="Candidate’s name">
+              <input
+                id={`${uid}-name`}
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                maxLength={80}
+                aria-invalid={invalid('name')}
+                className={INPUT}
+              />
+            </Field>
             <Field id={`${uid}-phone`} label="Mobile number" hint="A parent’s number if you are under 18.">
               <input
                 id={`${uid}-phone`}
@@ -259,14 +287,21 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
 }
 
 
-function Results({ list, schoolsFirst }: { list: EntryResult[]; schoolsFirst: boolean }) {
-  const open = list.filter((r) => r.sittings.length > 0);
+/** When an entry's first sitting is: its exam, or for TES (no exam) the day applications close. */
+const firstDate = (r: EntryResult) => r.sittings[0].exam ?? r.sittings[0].applyBy;
+
+/**
+ * One list, earliest first sitting first (D46). An exam aimed for comes before the rest, marked; if none of its
+ * entries is open, a note at the top says so and why, and the rest still show.
+ */
+function Results({ list, exam }: { list: EntryResult[]; exam: ExamFamily | null }) {
+  const chosen = (r: EntryResult) => exam !== null && familyOf(r.entry.id) === exam;
+  const open = list
+    .filter((r) => r.sittings.length > 0)
+    .sort((a, b) => Number(chosen(b)) - Number(chosen(a)) || (firstDate(a) < firstDate(b) ? -1 : firstDate(a) > firstDate(b) ? 1 : 0));
   const closed = list.filter((r) => r.sittings.length === 0);
-  const groups = [
-    { id: 'officer', title: 'Officer entries', items: open.filter((r) => r.entry.group === 'officer') },
-    { id: 'school', title: 'Schools', items: open.filter((r) => r.entry.group === 'school') },
-  ];
-  if (schoolsFirst) groups.reverse();
+  const missed = exam !== null && !open.some(chosen) ? closed.find(chosen) : undefined;
+  const examLabel = EXAM_FAMILIES.find((f) => f.id === exam)?.label;
 
   return (
     <div className="mt-10">
@@ -277,12 +312,13 @@ function Results({ list, schoolsFirst }: { list: EntryResult[]; schoolsFirst: bo
         <span className="font-semibold text-foreground">Expected</span> means no notice yet: the last notice, a year on. Read the notice before you apply.
       </p>
 
-      {groups.filter((g) => g.items.length > 0).map((g) => (
-        <section key={g.id} aria-labelledby={`group-${g.id}`} className="mt-8">
-          <h2 id={`group-${g.id}`} className="eyebrow text-muted-foreground">{g.title}</h2>
-          <div className="mt-3 grid gap-4">{g.items.map((r) => <EntryCard key={r.entry.id} r={r} />)}</div>
-        </section>
-      ))}
+      {missed && (
+        <p role="status" className="mt-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <span className="font-semibold">{examLabel} is not open to you:</span> {missed.reason}
+        </p>
+      )}
+
+      {open.length > 0 && <div className="mt-6 grid gap-4">{open.map((r) => <EntryCard key={r.entry.id} r={r} chosen={chosen(r)} />)}</div>}
 
       {closed.length > 0 && (
         <section aria-labelledby="closed-h" className="mt-10">
@@ -325,14 +361,15 @@ function Sittings({ list, className }: { list: readonly SittingResult[]; classNa
   );
 }
 
-function EntryCard({ r }: { r: EntryResult }) {
+function EntryCard({ r, chosen }: { r: EntryResult; chosen: boolean }) {
   const id = `entry-${r.entry.id}`;
   const notices = [...new Map(r.sittings.map((s) => [s.notice.title, s.notice] as const)).values()] as Notice[];
   const n = r.sittings.length;
   return (
-    <article aria-labelledby={id} className="rounded-xl border bg-card p-5 shadow-card sm:p-6">
+    <article aria-labelledby={id} className={`rounded-xl border bg-card p-5 shadow-card sm:p-6 ${chosen ? 'border-brand-accent ring-1 ring-brand-accent' : ''}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
+          {chosen && <p className="eyebrow mb-1 text-brand-accent">Your choice</p>}
           <h3 id={id} className="text-lg font-semibold">{r.entry.name}</h3>
           <p className="text-sm text-muted-foreground">{r.entry.summary}</p>
         </div>
@@ -364,8 +401,9 @@ function EntryCard({ r }: { r: EntryResult }) {
 
       <div className="mt-3 flex flex-wrap gap-x-5">
         {r.entry.pyqVault && (
-          <a href={`${PYQ_VAULT}${r.entry.pyqVault.path}`} className={LINK}>
+          <a href={`${PYQ_VAULT}${r.entry.pyqVault.path}`} target="_blank" rel="noopener" className={LINK}>
             {r.entry.pyqVault.label} on PYQ Vault<span aria-hidden="true" className="ml-1">↗</span>
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         )}
         {r.entry.ssb && <Link href="/ssb-interview" className={LINK}>SSB guide</Link>}

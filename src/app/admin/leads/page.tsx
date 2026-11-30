@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ageOn, entryNames, leadsSince, searchLeads, stageLabel } from '@/admin/leads.ts';
+import { EXAM_FAMILIES } from '@/eligibility/lead.ts';
 import { addDays } from '@/eligibility/dates.ts';
 import { loadLeads } from '@/lib/admin/leads.ts';
 import { requireViewerAt } from '@/lib/auth/viewer.ts';
@@ -50,17 +51,21 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               return (
                 <li key={r.id} className="px-5 py-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <span className="font-semibold">{r.name ?? 'No name'}</span>
+                    <span className="text-sm text-muted-foreground">{when.format(new Date(r.createdAt))}</span>
+                  </div>
+                  <div>
                     <a href={`tel:${r.phone}`} className="inline-flex min-h-11 items-center font-semibold tabular-nums text-brand-accent hover:underline">
                       {formatPhone(r.phone)}
                     </a>
-                    <span className="text-sm text-muted-foreground">{when.format(new Date(r.createdAt))}</span>
                   </div>
                   <p className="text-sm">
                     {r.city} · {stageLabel(r)} · {ageOn(r.dob, today)} yrs · {r.gender === 'female' ? 'Female' : 'Male'}
                     {r.stream && ` · ${r.stream.toUpperCase()}`}
                     {r.degree && ` · ${r.degree}`}
-                    {r.marital !== 'unmarried' && ` · ${r.marital}`}
+                    {r.marital && r.marital !== 'unmarried' && ` · ${r.marital}`}
                   </p>
+                  {r.examInterest && <p className="mt-1 text-sm font-semibold">Aiming for {EXAM_FAMILIES.find((f) => f.id === r.examInterest)?.label ?? r.examInterest}</p>}
                   <p className="mt-1 text-sm text-muted-foreground">{open.length > 0 ? `Open: ${open.join(', ')}` : 'No entry open'}</p>
                 </li>
               );

@@ -22,6 +22,7 @@ describe.skipIf(!hasDatabase)('leads', () => {
   const city = `${FIXTURE_LEAD_CITY_PREFIX}${n.toString(16).replace(/./g, (c) => 'abcdefghijklmnop'[Number.parseInt(c, 16)])}`;
   const phone = `+919${String(n % 1_000_000_000).padStart(9, '0')}`;
   const lead = {
+    p_name: 'Test Candidate', p_exam_interest: 'nda',
     p_phone: phone, p_city: city, p_consent_text: 'I agree.', p_dob: '2010-01-15', p_gender: 'male', p_marital: 'unmarried',
     p_stage: 'school', p_cls: 11, p_college_year: null, p_degree_length: null, p_stream: 'pcm', p_degree: null,
     p_entries_open: ['nda', 'tes'],
@@ -45,7 +46,7 @@ describe.skipIf(!hasDatabase)('leads', () => {
     expect(error).toBeNull();
     const { data } = await service.from('leads').select('*').eq('city', city);
     expect(data).toHaveLength(1);
-    expect(data?.[0]).toMatchObject({ phone, dob: '2010-01-15', stage: 'school', cls: 11, stream: 'pcm', entries_open: ['nda', 'tes'], source: 'attempts-calculator' });
+    expect(data?.[0]).toMatchObject({ name: 'Test Candidate', exam_interest: 'nda', phone, dob: '2010-01-15', stage: 'school', cls: 11, stream: 'pcm', entries_open: ['nda', 'tes'], source: 'attempts-calculator' });
     expect(data?.[0].consent_text).toBe('I agree.');
   });
 
@@ -68,8 +69,18 @@ describe.skipIf(!hasDatabase)('leads', () => {
     expect(head.data ?? []).toEqual([]);
   });
 
-  it('refuses a bad number, city or date of birth itself', async () => {
-    for (const bad of [{ p_phone: '+915876543210' }, { p_phone: '9876543210' }, { p_city: 'x' }, { p_city: `${city}<b>` }, { p_dob: '2031-01-01' }, { p_stage: 'school', p_cls: 3 }]) {
+  it('keeps marital status blank when it was not asked, and no exam when none was chosen (0024)', async () => {
+    const { error } = await service.rpc('submit_lead', { ...lead, p_marital: null, p_exam_interest: null, p_cls: 7, p_stream: null });
+    expect(error).toBeNull();
+    const { data } = await service.from('leads').select('marital, exam_interest').eq('city', city).eq('cls', 7);
+    expect(data).toEqual([{ marital: null, exam_interest: null }]);
+  });
+
+  it('refuses a bad name, exam, number, city or date of birth itself', async () => {
+    for (const bad of [
+      { p_name: null }, { p_name: 'A' }, { p_name: 'Agent 007' }, { p_exam_interest: 'upsc' },
+      { p_phone: '+915876543210' }, { p_phone: '9876543210' }, { p_city: 'x' }, { p_city: `${city}<b>` }, { p_dob: '2031-01-01' }, { p_stage: 'school', p_cls: 3 },
+    ]) {
       const { error } = await service.rpc('submit_lead', { ...lead, ...bad });
       expect(error, JSON.stringify(bad)).not.toBeNull();
     }

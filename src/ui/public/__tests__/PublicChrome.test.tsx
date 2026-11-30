@@ -14,6 +14,8 @@ describe('PublicHeader', () => {
     expect(href(/^ssb/i)).toBe('/ssb-interview');
     expect(href(/^attempts calculator/i)).toBe('/attempts-calculator');
     expect(href(/written mocks.*pyq vault/i)).toBe('https://www.pyqvault.com/mock');
+    const mocks = within(nav).getByRole('link', { name: /written mocks.*opens in a new tab/i }) as HTMLAnchorElement;
+    expect([mocks.target, mocks.rel]).toEqual(['_blank', 'noopener']);
     expect(screen.getByRole('link', { name: /sign in/i }).getAttribute('href')).toBe('/login');
   });
 
@@ -27,7 +29,8 @@ describe('PublicHeader', () => {
 describe('PublicFooter', () => {
   it('points the written exam to PYQ Vault', () => {
     render(<PublicFooter />);
-    expect(screen.getByRole('link', { name: /pyq vault/i }).getAttribute('href')).toBe('https://www.pyqvault.com');
+    const pyq = screen.getByRole('link', { name: /pyq vault.*opens in a new tab/i }) as HTMLAnchorElement;
+    expect([pyq.getAttribute('href'), pyq.target]).toEqual(['https://www.pyqvault.com', '_blank']);
     expect(screen.getByRole('link', { name: /attempts calculator/i }).getAttribute('href')).toBe('/attempts-calculator');
   });
 });

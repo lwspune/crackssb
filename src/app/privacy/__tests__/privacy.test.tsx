@@ -11,7 +11,8 @@ describe('PrivacyPage', () => {
     render(<PrivacyPage />);
     const text = document.body.textContent ?? '';
     expect(text).toMatch(/attempts calculator/i);
-    expect(text).toMatch(/mobile number, city/i);
+    expect(text).toMatch(/candidate’s name, mobile number, city/i);
+    expect(text).toMatch(/the exam aimed for/i);
     expect(text).toMatch(/date of birth/i);
     expect(text).toMatch(/contact you about preparation/i);
     expect(text).toMatch(/give the mobile number/i);

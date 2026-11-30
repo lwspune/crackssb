@@ -113,6 +113,13 @@ describe('the schools', () => {
   });
 });
 
+describe('marital status not asked (D46)', () => {
+  it('counts as unmarried: a child is not asked it, and the officer entries years ahead still show', () => {
+    const r = result({ dob: '2015-01-01', stage: { kind: 'school', cls: 7 }, stream: undefined, marital: undefined }, '2026-11-30', 'nda');
+    expect(r.sittings.length).toBeGreaterThan(0);
+  });
+});
+
 describe('why an entry is closed', () => {
   it('married: NDA is for unmarried candidates', () => {
     const r = result({ marital: 'married' }, '2026-11-30', 'nda');

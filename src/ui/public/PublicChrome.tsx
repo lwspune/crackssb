@@ -45,7 +45,7 @@ export function PublicHeader({ current }: { current?: string }) {
               </li>
             ))}
             <li>
-              <a href={`${PYQ_VAULT}/mock`} className={TAB} aria-label="Written mocks on PYQ Vault">
+              <a href={`${PYQ_VAULT}/mock`} target="_blank" rel="noopener" className={TAB} aria-label="Written mocks on PYQ Vault (opens in a new tab)">
                 Written mocks<External />
               </a>
             </li>
@@ -68,7 +68,9 @@ export function PublicFooter() {
       <nav aria-label="Footer" className="flex flex-wrap gap-2">
         <Link href="/ssb-interview" className="inline-flex min-h-11 items-center px-2 hover:underline">SSB guide</Link>
         <Link href="/attempts-calculator" className="inline-flex min-h-11 items-center px-2 hover:underline">Attempts calculator</Link>
-        <a href={PYQ_VAULT} className="inline-flex min-h-11 items-center px-2 hover:underline">Written exam: PYQ Vault</a>
+        <a href={PYQ_VAULT} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center px-2 hover:underline">
+          Written exam: PYQ Vault<span className="sr-only"> (opens in a new tab)</span>
+        </a>
         <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 hover:underline">Privacy</Link>
         <Link href="/login" className="inline-flex min-h-11 items-center px-2 hover:underline">Sign in</Link>
       </nav>

@@ -7,6 +7,7 @@ const { saveLead } = await import('../lead.ts');
 
 /** The attempts calculator's lead (D44 amended): checked here first, then by the database (0022). */
 const input = {
+  name: 'Test Candidate', exam: 'nda',
   phone: '98765 43210', city: 'Pune', consent: true,
   dob: '2010-01-15', gender: 'male', marital: 'unmarried', stage: { kind: 'school', cls: 11 }, stream: 'pcm',
 } as const;
@@ -22,7 +23,7 @@ describe('saveLead', () => {
     expect(rpc).toHaveBeenCalledTimes(1);
     const [fn, args] = rpc.mock.calls[0];
     expect(fn).toBe('submit_lead');
-    expect(args).toMatchObject({ p_phone: '+919876543210', p_city: 'Pune', p_dob: '2010-01-15', p_stage: 'school', p_cls: 11, p_stream: 'pcm' });
+    expect(args).toMatchObject({ p_name: 'Test Candidate', p_exam_interest: 'nda', p_marital: 'unmarried', p_phone: '+919876543210', p_city: 'Pune', p_dob: '2010-01-15', p_stage: 'school', p_cls: 11, p_stream: 'pcm' });
     expect(args.p_consent_text).toMatch(/CadetPrep/);
     expect(args.p_entries_open).toContain('nda');
     expect(args.p_entries_open).not.toContain('aissee-6');

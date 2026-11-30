@@ -33,8 +33,9 @@ export default function PrivacyPage() {
         <p>Your name and email: from Google when you sign in with Google, or from your academy when it makes your login. An academy may also add your date of birth and mobile number.</p>
         <p>What you do here: your answers, the photos of your answer sheets, your recorded narrations, and the marks and notes a mentor gives them.</p>
         <p>
-          From the attempts calculator: the mobile number, city and answers you give (date of birth, gender, class or degree,
-          subjects and marital status), with the consent you ticked. We use them to contact you about preparation.
+          From the attempts calculator: the candidate’s name, mobile number, city and answers you give (date of birth, gender,
+          class or degree, subjects, marital status if asked, and the exam aimed for if chosen), with the consent you ticked. We
+          use them to contact you about preparation.
         </p>
       </Section>
 

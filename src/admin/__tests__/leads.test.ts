@@ -4,7 +4,7 @@ import type { LeadRow } from '@/lib/admin/leads.ts';
 
 /** The owner's list of leads from the attempts calculator (D44 amended): one line each, read at a glance. */
 const row = (over: Partial<LeadRow>): LeadRow => ({
-  id: '1', createdAt: '2026-11-30T10:00:00Z', phone: '+919876543210', city: 'Pune', dob: '2010-01-15', gender: 'male',
+  id: '1', createdAt: '2026-11-30T10:00:00Z', name: 'Test Candidate', examInterest: 'nda', phone: '+919876543210', city: 'Pune', dob: '2010-01-15', gender: 'male',
   marital: 'unmarried', stage: 'school', cls: 11, collegeYear: null, degreeLength: null, stream: 'pcm', degree: null, entriesOpen: ['nda', 'tes'],
   ...over,
 });
