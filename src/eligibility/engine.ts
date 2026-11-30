@@ -55,10 +55,12 @@ export const HORIZON_YEARS = 15;
 const PCM = 'Physics, Chemistry and Maths in Class 12';
 const PM = 'Physics and Maths in Class 12';
 
-/** Every sitting of a series whose applications close between today and the horizon. */
-function sittingsAhead(series: Series, today: IsoDate): (SittingResult & { born: readonly [IsoDate, IsoDate] })[] {
-  const out: (SittingResult & { born: readonly [IsoDate, IsoDate] })[] = [];
-  const until = addMonths(today, HORIZON_YEARS * 12);
+/** A sitting with its age rule: the birth range, and the ages the notice prints beside it, counted on `ageOn`. */
+export type SittingAhead = SittingResult & { readonly born: readonly [IsoDate, IsoDate]; readonly ages: readonly [number, number]; readonly ageOn: IsoDate };
+
+/** Every sitting of a series whose applications close between today and `until` (the horizon unless given). */
+export function sittingsAhead(series: Series, today: IsoDate, until: IsoDate = addMonths(today, HORIZON_YEARS * 12)): SittingAhead[] {
+  const out: SittingAhead[] = [];
   const a = series.anchor;
   for (let k = 0; ; k++) {
     const move = (d: IsoDate) => addMonths(d, 12 * k);
@@ -74,6 +76,8 @@ function sittingsAhead(series: Series, today: IsoDate): (SittingResult & { born:
       projected: !(series.notified && k === 0),
       notice: series.notice,
       born: [move(a.born[0]), move(a.born[1])],
+      ages: a.ages,
+      ageOn: move(a.ageOn),
     });
   }
   return out;
@@ -114,7 +118,8 @@ function educationMet(entry: Entry, p: Profile, today: IsoDate, date: IsoDate): 
   }
 }
 
-function educationReason(entry: Entry): string {
+/** The schooling an entry asks for, as one line. */
+export function educationReason(entry: Entry): string {
   const e = entry.education;
   switch (e.kind) {
     case 'class':
@@ -131,7 +136,7 @@ function educationReason(entry: Entry): string {
 type Check = { fail: string } | { note: string } | null;
 
 /** The notice's subjects against what the person has chosen; not chosen yet is a note, not a refusal. */
-function subjects(entry: Entry, p: Profile): Check {
+function subjects(entry: Entry, p: Pick<Profile, 'stream' | 'degree'>): Check {
   const stream = p.stream;
   const hasPM = stream === undefined ? undefined : stream === 'pcm' || stream === 'pm';
   switch (entry.subjects) {
@@ -160,6 +165,12 @@ function subjects(entry: Entry, p: Profile): Check {
   }
 }
 
+/** The subjects an entry asks for, as one line, or null when it asks for none. */
+export function subjectsRule(entry: Entry): string | null {
+  const check = subjects(entry, {});
+  return check && 'note' in check ? check.note : null;
+}
+
 function personal(entry: Entry, p: Profile): Check {
   const marital = p.marital ?? 'unmarried';
   if (entry.menOnly && p.gender === 'female') return { fail: 'Men only.' };
@@ -173,7 +184,7 @@ function personal(entry: Entry, p: Profile): Check {
 }
 
 /** A sitting as the page shows it: the birth range has done its work. */
-function withoutRange(s: SittingResult & { born: unknown }): SittingResult {
+function withoutRange(s: SittingAhead): SittingResult {
   const { label, applyFrom, applyBy, exam, starts, projected, notice } = s;
   return { label, applyBy, starts, projected, notice, ...(applyFrom ? { applyFrom } : {}), ...(exam ? { exam } : {}) };
 }

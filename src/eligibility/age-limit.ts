@@ -1,0 +1,238 @@
+import { SITE_URL } from '@/lib/site.ts';
+import { addMonths, dayMonthYear } from './dates.ts';
+import type { IsoDate } from './dates.ts';
+import { educationReason, sittingsAhead, subjectsRule } from './engine.ts';
+import type { SittingAhead } from './engine.ts';
+import { ENTRIES } from './entries.ts';
+import type { Entry, Notice } from './entries.ts';
+import { ATTEMPTS_PAGE } from './page.ts';
+
+/**
+ * The age-limit pages: one per exam people search for ("NDA age limit"), each answering in its first line. Every
+ * date is the engine's, from the notices in entries.ts, so a page cannot disagree with the attempts calculator, and
+ * moving a series to its new notice updates its page. Sittings shown are those whose applications close in the
+ * next twelve months; the calculator gives a person all of theirs.
+ */
+
+export interface AgeLimitExam {
+  readonly slug: string;
+  /** As people search for it. */
+  readonly exam: string;
+  /** Officer entries say women; school entries say girls. */
+  readonly who: 'women' | 'girls';
+  /** Each entry on the page, with the short name the answer uses. */
+  readonly entries: readonly { readonly id: string; readonly short: string }[];
+}
+
+export const AGE_LIMIT_EXAMS: readonly AgeLimitExam[] = [
+  { slug: 'nda', exam: 'NDA', who: 'women', entries: [{ id: 'nda', short: 'NDA' }] },
+  { slug: 'cds', exam: 'CDS', who: 'women', entries: [{ id: 'cds-ima', short: 'IMA' }, { id: 'cds-ina', short: 'INA' }, { id: 'cds-afa', short: 'AFA' }, { id: 'cds-ota', short: 'OTA' }] },
+  { slug: 'afcat', exam: 'AFCAT', who: 'women', entries: [{ id: 'afcat-flying', short: 'Flying' }, { id: 'afcat-ground', short: 'Ground Duty' }] },
+  { slug: 'army-tes', exam: 'Army TES', who: 'women', entries: [{ id: 'tes', short: 'TES' }] },
+  { slug: 'sainik-school', exam: 'Sainik School', who: 'girls', entries: [{ id: 'aissee-6', short: 'Class 6' }, { id: 'aissee-9', short: 'Class 9' }] },
+  { slug: 'rms', exam: 'RMS', who: 'girls', entries: [{ id: 'rms-6', short: 'Class 6' }, { id: 'rms-9', short: 'Class 9' }] },
+  { slug: 'rimc', exam: 'RIMC', who: 'girls', entries: [{ id: 'rimc', short: 'RIMC' }] },
+];
+
+export const AGE_LIMIT_HUB = {
+  path: '/age-limit',
+  title: 'Age Limits for NDA, CDS, AFCAT and Military Schools',
+  heading: 'Age limits, exam by exam',
+  description: 'Age limits for NDA, CDS, AFCAT, Army TES, Sainik Schools, RMS and RIMC: the birth dates each official notice allows, to the day.',
+} as const;
+
+export const agePath = (slug: string) => `${AGE_LIMIT_HUB.path}/${slug}`;
+
+const CLOSE_WITHIN_MONTHS = 12;
+
+/** 16.5 → "16½". */
+const age = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n)}½`);
+export const agesText = ([a, b]: readonly [number, number]) => `${age(a)} to ${age(b)}`;
+const d = dayMonthYear;
+
+/** "A", "A and B", "A, B and C". */
+function and(items: readonly string[]): string {
+  return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+/** Items grouped by a key, in first-seen order. */
+function groupBy<T>(items: readonly T[], key: (t: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const t of items) groups.set(key(t), [...(groups.get(key(t)) ?? []), t]);
+  return [...groups.values()];
+}
+
+function entryById(id: string): Entry {
+  const entry = ENTRIES.find((e) => e.id === id);
+  if (!entry) throw new Error(`no entry ${id}`);
+  return entry;
+}
+
+/** What an entry asks for besides age, from the entry itself. */
+function rulesFor(entry: Entry, who: AgeLimitExam['who']): string[] {
+  const rules = [educationReason(entry)];
+  const subjects = subjectsRule(entry);
+  if (subjects) rules.push(subjects);
+  if (entry.menOnly) rules.push('Men only.');
+  else rules.push(who === 'girls' ? 'Boys and girls.' : 'Men and women.');
+  if (entry.girlsNote) rules.push(entry.girlsNote);
+  if (entry.marital === 'unmarried') rules.push('Unmarried candidates only.');
+  if (entry.marital === 'ota') rules.push('Unmarried men; unmarried women, or issueless widows and divorcees.');
+  return [...rules, ...entry.notes];
+}
+
+export interface AgeLimitSection {
+  readonly entryId: string;
+  readonly name: string;
+  readonly short: string;
+  readonly summary: string;
+  readonly rows: readonly SittingAhead[];
+  readonly rules: readonly string[];
+  readonly pyqVault?: Entry['pyqVault'];
+  readonly ssb: boolean;
+}
+
+export interface AgeLimitView {
+  readonly slug: string;
+  readonly exam: string;
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+  readonly answer: readonly string[];
+  readonly sections: readonly AgeLimitSection[];
+  readonly faq: readonly { readonly q: string; readonly a: string }[];
+  readonly notices: readonly Notice[];
+  readonly reviewed: IsoDate;
+}
+
+function sectionsFor(page: AgeLimitExam, today: IsoDate): AgeLimitSection[] {
+  const until = addMonths(today, CLOSE_WITHIN_MONTHS);
+  return page.entries.map(({ id, short }) => {
+    const entry = entryById(id);
+    const rows = entry.series.flatMap((s) => sittingsAhead(s, today, until)).sort((a, b) => (a.applyBy < b.applyBy ? -1 : a.applyBy > b.applyBy ? 1 : 0));
+    return { entryId: id, name: entry.name, short, summary: entry.summary, rows, rules: rulesFor(entry, page.who), pyqVault: entry.pyqVault, ssb: entry.ssb };
+  });
+}
+
+/** Whether applications are open, due, or not yet notified, for the soonest sitting. */
+function status(first: SittingAhead, today: IsoDate): string {
+  // Says what we know, not that no notice exists: a new one can be out before its series is moved to it.
+  if (first.projected) return `Expected: these dates follow ${first.notice.title}, the latest notice read here. Check the new notice before you apply.`;
+  if (first.applyFrom && first.applyFrom <= today) return `Applications are open until ${d(first.applyBy)}.`;
+  if (first.applyFrom) return `Applications open ${d(first.applyFrom)} and close ${d(first.applyBy)}.`;
+  return `Applications close ${d(first.applyBy)}.`;
+}
+
+function answerFor(sections: readonly AgeLimitSection[], today: IsoDate): string[] {
+  const first = sections[0].rows[0];
+  const firsts = sections.map((s) => ({ short: s.short, row: s.rows.find((r) => r.label === first.label) ?? s.rows[0] }));
+  if (sections.length === 1) {
+    return [`For ${first.label}, you must be born between ${d(first.born[0])} and ${d(first.born[1])}, both days included: aged ${agesText(first.ages)} on ${d(first.ageOn)}.`, status(first, today)];
+  }
+  const parts = groupBy(firsts, (f) => f.row.born.join()).map((g) => `${and(g.map((f) => f.short))}, born ${d(g[0].row.born[0])} to ${d(g[0].row.born[1])}`);
+  return [`For ${first.label}: ${parts.join('; ')}. Both days included.`, status(first, today)];
+}
+
+function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLimitView['faq'] {
+  const first = sections[0].rows[0];
+  const ages =
+    sections.length === 1
+      ? `${agesText(first.ages)} years`
+      : groupBy(sections, (s) => agesText(s.rows[0].ages)).map((g) => `${and(g.map((s) => s.short))}: ${agesText(g[0].rows[0].ages)}`).join('. ');
+  const open = sections.filter((s) => !entryById(s.entryId).menOnly);
+  const closed = sections.filter((s) => entryById(s.entryId).menOnly);
+  const notes = sections.flatMap((s) => {
+    const note = entryById(s.entryId).girlsNote;
+    return note ? [sections.length > 1 ? `${s.short}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` : note] : [];
+  });
+  const yes = closed.length === 0 ? 'Yes.' : open.length === 0 ? `No. ${page.exam} takes men only.` : `Yes, for ${and(open.map((s) => s.short))}. ${and(closed.map((s) => s.short))} take men only.`;
+  return [
+    {
+      q: `What is the age limit for ${page.exam}?`,
+      a: `${ages}. Ages are counted on ${d(first.ageOn)} for ${first.label}, not on the exam day.`,
+    },
+    { q: `Can ${page.who} apply for ${page.exam}?`, a: [yes, ...notes].join(' ') },
+    { q: `How many attempts do I have for ${page.exam}?`, a: 'It depends on your date of birth and your class or degree. The attempts calculator works out every sitting you have left.' },
+  ];
+}
+
+export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
+  const page = AGE_LIMIT_EXAMS.find((p) => p.slug === slug);
+  if (!page) throw new Error(`no age-limit page ${slug}`);
+  const sections = sectionsFor(page, today);
+  const first = sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
+  const ordered = [...sections].sort((a, b) => (a.rows[0] === first ? -1 : b.rows[0] === first ? 1 : 0));
+  const year = (first.exam ?? first.applyBy).slice(0, 4);
+  const answer = answerFor(ordered, today);
+  const notices = [...new Map(sections.flatMap((s) => s.rows.map((r) => [r.notice.title, r.notice] as const))).values()];
+  return {
+    slug,
+    exam: page.exam,
+    path: agePath(slug),
+    title: `${page.exam} Age Limit ${year}`,
+    description: `${page.exam} age limit: who can apply for ${first.label}, by date of birth to the day, from the official notices.`,
+    answer,
+    sections,
+    faq: faqFor(page, ordered),
+    notices,
+    reviewed: ATTEMPTS_PAGE.reviewed,
+  };
+}
+
+/** Article, FAQ and breadcrumbs. The FAQ is the page's own list, so the two cannot drift. */
+export function ageLimitJsonLd(v: AgeLimitView) {
+  const url = `${SITE_URL}${v.path}`;
+  const org = { '@id': `${SITE_URL}/#org` };
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Article', headline: v.title, description: v.description, dateModified: v.reviewed, inLanguage: 'en-IN', mainEntityOfPage: url, author: org, publisher: org },
+      { '@type': 'FAQPage', mainEntity: v.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'CadetPrep', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Age limits', item: `${SITE_URL}${AGE_LIMIT_HUB.path}` },
+          { '@type': 'ListItem', position: 3, name: v.exam, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+export interface HubRow {
+  readonly exam: string;
+  readonly path: string;
+  readonly ages: string;
+  readonly next: string;
+  readonly expected: boolean;
+}
+
+export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; readonly reviewed: IsoDate } {
+  const rows = AGE_LIMIT_EXAMS.map((page) => {
+    const v = ageLimitView(page.slug, today);
+    const groups = groupBy(v.sections, (s) => agesText(s.rows[0].ages));
+    const ages = groups.length === 1 ? agesText(v.sections[0].rows[0].ages) : groups.map((g) => `${agesText(g[0].rows[0].ages)} (${g.map((s) => s.short).join(', ')})`).join(', ');
+    const first = v.sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
+    return { exam: page.exam, path: v.path, ages, next: first.label, expected: first.projected };
+  });
+  return { rows, reviewed: ATTEMPTS_PAGE.reviewed };
+}
+
+export function hubJsonLd(hub: ReturnType<typeof hubView>) {
+  const url = `${SITE_URL}${AGE_LIMIT_HUB.path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'CollectionPage', name: AGE_LIMIT_HUB.title, description: AGE_LIMIT_HUB.description, url, dateModified: hub.reviewed, inLanguage: 'en-IN', publisher: { '@id': `${SITE_URL}/#org` } },
+      { '@type': 'ItemList', itemListElement: hub.rows.map((r, i) => ({ '@type': 'ListItem', position: i + 1, name: `${r.exam} age limit`, url: `${SITE_URL}${r.path}` })) },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'CadetPrep', item: SITE_URL },
+          { '@type': 'ListItem', position: 2, name: 'Age limits', item: url },
+        ],
+      },
+    ],
+  };
+}

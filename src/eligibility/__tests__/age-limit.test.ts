@@ -1,0 +1,150 @@
+import { describe, it, expect } from 'vitest';
+import { PUBLIC_PAGES } from '@/lib/auth/routing.ts';
+import { SITE_URL } from '@/lib/site.ts';
+import { AGE_LIMIT_EXAMS, AGE_LIMIT_HUB, ageLimitJsonLd, ageLimitView, hubJsonLd, hubView } from '../age-limit.ts';
+import { addDays } from '../dates.ts';
+import { checkEligibility } from '../engine.ts';
+import type { Profile } from '../engine.ts';
+import { ENTRIES } from '../entries.ts';
+
+/** The age-limit pages: one per exam people search for, every date from the notices through the engine. */
+const TODAY = '2026-11-30';
+const view = (slug: string) => ageLimitView(slug, TODAY);
+const views = AGE_LIMIT_EXAMS.map((e) => view(e.slug));
+
+describe('AGE_LIMIT_EXAMS', () => {
+  it('covers every entry the calculator knows, each on exactly one page', () => {
+    expect(AGE_LIMIT_EXAMS.flatMap((e) => e.entries.map((x) => x.id)).sort()).toEqual(ENTRIES.map((e) => e.id).sort());
+  });
+
+  it('puts the hub and every page in the sitemap', () => {
+    expect(PUBLIC_PAGES).toContain(AGE_LIMIT_HUB.path);
+    for (const v of views) expect(PUBLIC_PAGES).toContain(v.path);
+  });
+
+  it('shows at least one sitting for every entry, all closing in the next twelve months, soonest first', () => {
+    for (const v of views) {
+      for (const s of v.sections) {
+        expect(s.rows.length).toBeGreaterThan(0);
+        for (const r of s.rows) expect(r.applyBy >= TODAY && r.applyBy <= '2027-11-30').toBe(true);
+        expect(s.rows.map((r) => r.applyBy)).toEqual([...s.rows.map((r) => r.applyBy)].sort());
+      }
+    }
+  });
+});
+
+describe('ageLimitView', () => {
+  it('answers NDA in its first line, from the next sitting, marked expected while no notice is out', () => {
+    const v = view('nda');
+    expect(v.title).toBe('NDA Age Limit 2027');
+    expect(v.sections[0].rows.map((r) => r.label)).toEqual(['NDA (I) 2027', 'NDA (II) 2027']);
+    const first = v.sections[0].rows[0];
+    expect(first).toMatchObject({ born: ['2008-07-01', '2011-07-01'], ages: [16.5, 19.5], ageOn: '2028-01-01', projected: true });
+    expect(v.answer[0]).toBe('For NDA (I) 2027, you must be born between 1 Jul 2008 and 1 Jul 2011, both days included: aged 16½ to 19½ on 1 Jan 2028.');
+    expect(v.answer[1]).toBe('Expected: these dates follow UPSC Examination Notice 3/2026-NDA-I, the latest notice read here. Check the new notice before you apply.');
+  });
+
+  it('never says no notice exists: a new one can be out before its series is moved to it', () => {
+    for (const v of views) expect(JSON.stringify(v)).not.toMatch(/no notice/i);
+  });
+
+  it('names the class beside each note on girls’ seats when a page has two', () => {
+    expect(view('rms').faq[1].a).toBe('Yes. Class 6: seats for girls: 10%, at most 30 across the five schools. Class 9: seats for girls: 10% of the total.');
+  });
+
+  it('groups academies with the same range in the CDS answer', () => {
+    expect(view('cds').answer[0]).toBe(
+      'For CDS (I) 2027: IMA and INA, born 2 Jan 2004 to 1 Jan 2009; AFA, born 2 Jan 2004 to 1 Jan 2008; OTA, born 2 Jan 2003 to 1 Jan 2009. Both days included.',
+    );
+  });
+
+  it('says when a notified sitting is open now', () => {
+    const v = view('sainik-school');
+    expect(v.sections[0].rows[0]).toMatchObject({ label: 'AISSEE 2027', projected: false });
+    expect(v.answer[1]).toBe('Applications are open until 2 Dec 2026.');
+  });
+
+  it('agrees with the calculator at both ends of every range, and a day outside', () => {
+    const anyone = (dob: string, gender: Profile['gender']): Profile => ({ dob, gender, marital: 'unmarried', stage: { kind: 'graduate' }, stream: 'pcm', degree: 'engineering' });
+    const schoolchild = (dob: string, cls: number): Profile => ({ dob, gender: 'male', stage: { kind: 'school', cls } });
+    for (const v of views) {
+      for (const s of v.sections) {
+        const id = s.entryId;
+        const entry = ENTRIES.find((e) => e.id === id)!;
+        // A school entry needs the right class on the day applications close; an officer entry, a graduate.
+        const who = (dob: string) => (entry.group === 'school' ? schoolchild(dob, entry.education.kind === 'class' ? entry.education.atLeast : 12) : anyone(dob, entry.menOnly ? 'male' : 'female'));
+        const labels = (dob: string) => checkEligibility(who(dob), TODAY).find((r) => r.entry.id === id)!.sittings.map((x) => x.label);
+        for (const r of s.rows) {
+          expect(labels(r.born[0]), `${r.label} ${id} first day`).toContain(r.label);
+          expect(labels(r.born[1]), `${r.label} ${id} last day`).toContain(r.label);
+          expect(labels(addDays(r.born[0], -1)), `${r.label} ${id} day before`).not.toContain(r.label);
+          expect(labels(addDays(r.born[1], 1)), `${r.label} ${id} day after`).not.toContain(r.label);
+        }
+      }
+    }
+  });
+
+  it('answers whether women and girls may apply from the entries', () => {
+    const girls = (slug: string) => view(slug).faq.find((f) => /women|girls/.test(f.q))!.a;
+    expect(girls('cds')).toMatch(/^Yes, for OTA\. IMA, INA and AFA take men only\./);
+    expect(girls('nda')).toMatch(/^Yes\./);
+    expect(girls('army-tes')).toMatch(/^No\. Army TES takes men only\./);
+  });
+
+  it('lists every notice its sittings cite, and the date the rules were read', () => {
+    for (const v of views) {
+      const cited = new Set(v.sections.flatMap((s) => s.rows.map((r) => r.notice.title)));
+      expect(new Set(v.notices.map((n) => n.title))).toEqual(cited);
+      expect(v.reviewed).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('makes no claim the honest-claims policy forbids, and stays short', () => {
+    for (const v of views) {
+      const copy = JSON.stringify(v);
+      expect(copy).not.toMatch(/\bfree\b|\bAI\b|guarantee|assured|100 ?%|sure[- ]shot/i);
+      expect(v.description.length).toBeLessThanOrEqual(160);
+      const words = [...v.answer, ...v.faq.flatMap((f) => [f.q, f.a]), ...v.sections.flatMap((s) => s.rules)].join(' ').split(/\s+/).length;
+      expect(words).toBeLessThan(600);
+    }
+  });
+
+  it('refuses a page that does not exist', () => {
+    expect(() => view('navy')).toThrow(/navy/);
+  });
+});
+
+describe('ageLimitJsonLd', () => {
+  const v = view('nda');
+  const graph = ageLimitJsonLd(v)['@graph'];
+  const node = (type: string) => graph.find((n) => n['@type'] === type) as Record<string, unknown>;
+
+  it('is an article by the organisation, dated by when the rules were read', () => {
+    expect(node('Article')).toMatchObject({ headline: v.title, dateModified: v.reviewed, mainEntityOfPage: `${SITE_URL}${v.path}`, publisher: { '@id': `${SITE_URL}/#org` } });
+  });
+
+  it('carries the FAQ exactly as the page shows it', () => {
+    expect(node('FAQPage').mainEntity).toEqual(v.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })));
+  });
+
+  it('has breadcrumbs from home through the hub to the page', () => {
+    const items = node('BreadcrumbList').itemListElement as { position: number; item: string }[];
+    expect(items.map((i) => [i.position, i.item])).toEqual([[1, SITE_URL], [2, `${SITE_URL}/age-limit`], [3, `${SITE_URL}/age-limit/nda`]]);
+  });
+});
+
+describe('hubView', () => {
+  const hub = hubView(TODAY);
+
+  it('has one row per exam, linking to its page, with its next sitting', () => {
+    expect(hub.rows.map((r) => r.path)).toEqual(AGE_LIMIT_EXAMS.map((e) => `/age-limit/${e.slug}`));
+    expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'nda')]).toMatchObject({ exam: 'NDA', ages: '16½ to 19½', next: 'NDA (I) 2027', expected: true });
+    expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'cds')].ages).toBe('19 to 24 (IMA, INA), 20 to 24 (AFA), 19 to 25 (OTA)');
+  });
+
+  it('is breadcrumbed and lists the pages for search engines', () => {
+    const graph = hubJsonLd(hub)['@graph'];
+    const list = graph.find((n) => n['@type'] === 'ItemList') as { itemListElement: { url: string }[] };
+    expect(list.itemListElement.map((i) => i.url)).toEqual(hub.rows.map((r) => `${SITE_URL}${r.path}`));
+  });
+});
