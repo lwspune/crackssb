@@ -83,6 +83,18 @@ describe('AttemptsCalculator (D44, D46)', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it('names the Class 12 subjects so a PCB student finds theirs: only Physics and Maths change the answer', () => {
+    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    fireEvent.change(screen.getByLabelText(/^studying now/i), { target: { value: 'class-11' } });
+    const options = [...(screen.getByLabelText(/class 12 subjects/i) as HTMLSelectElement).options].map((o) => [o.value, o.textContent]);
+    expect(options).toEqual([
+      ['', 'Not sure yet'],
+      ['pcm', 'Physics, Chemistry and Maths (PCM)'],
+      ['pm', 'Physics and Maths, without Chemistry (e.g. with Computer Science)'],
+      ['other', 'Biology without Maths (PCB), commerce, arts or other'],
+    ]);
+  });
+
   it('asks only what the answer needs: subjects from Class 11, degree and year only in college', () => {
     render(<AttemptsCalculator today={TODAY} save={saved()} />);
     expect(screen.queryByLabelText(/class 12 subjects/i)).toBeNull();

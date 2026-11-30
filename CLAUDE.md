@@ -33,7 +33,7 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2872 tests passing · npm test        lint clean · npm run lint        npm run build green
+2873 tests passing · npm test        lint clean · npm run lint        npm run build green
 250 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
@@ -252,7 +252,7 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2872 tests (never touches the database)
+npm test              # 2873 tests (never touches the database)
 npm run test:db       # 250 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000

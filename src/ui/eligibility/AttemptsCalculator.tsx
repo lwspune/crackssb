@@ -170,9 +170,9 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
             <Field id={`${uid}-stream`} label="Class 12 subjects">
               <select id={`${uid}-stream`} value={stream} onChange={(e) => setStream(e.target.value as typeof stream)} className={INPUT}>
                 <option value="">Not sure yet</option>
-                <option value="pcm">Physics, Chemistry and Maths</option>
-                <option value="pm">Physics and Maths, no Chemistry</option>
-                <option value="other">Other subjects</option>
+                <option value="pcm">Physics, Chemistry and Maths (PCM)</option>
+                <option value="pm">Physics and Maths, without Chemistry (e.g. with Computer Science)</option>
+                <option value="other">Biology without Maths (PCB), commerce, arts or other</option>
               </select>
             </Field>
           )}
