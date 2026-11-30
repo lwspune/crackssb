@@ -549,6 +549,9 @@ OIR count and no per-test timings; a guide that states one says it is as candida
 
 ### Register with Google Search Console and Bing Webmaster Tools
 
+**2026-11-30:** Google Search Console is done (owner). Bing is not: in Bing Webmaster Tools, *Import from Google
+Search Console* needs no DNS record. IndexNow pings Bing on every deploy, but only Webmaster Tools reports rankings.
+
 The owner's step: verify `cadetprep.in` (a DNS TXT record at GoDaddy) in both and submit `/sitemap.xml`. Bing feeds
 ChatGPT search and Copilot, so it matters for GEO as much as Google does.
 
@@ -610,7 +613,7 @@ live site builds the same version. `next build` compiles every route, then exits
 stops once and runs on retry. Upgrade to a patched 16.4.x on its own branch, full tests + audit, before anything else
 ships. Owner to say yes.
 
-### Backfill ledger: the SSB guide's UPSC source link is a 404
+### ~~Backfill ledger: the SSB guide's UPSC source link is a 404~~ — done 2026-11-30: the guide now cites `NOTICES.nda2`, the calculator's copy
 
 `src/guides/ssb-interview.ts` cites `https://www.upsc.gov.in/sites/default/files/Notif-NDA-II-2026-Engl-200526.pdf`,
 which now returns 404: UPSC moved its files to `/uploads/` (the same notice is at
@@ -645,3 +648,8 @@ vitest ≥4.1.12, but 4.1.12 and 5.1.2 load themselves twice on Windows when the
 VS Code opens it): every file fails with "Vitest failed to find the runner" and nothing runs. From `C:\…` both pass
 all 2872. A normalised `root` in the config and a `process.chdir` in it do not help. Repro: `cmd /c "cd /d
 c:\<repo> && npx vitest run"`. Upgrade once a release passes that; vite is pinned at ^7.3.8 meanwhile.
+
+### Social profiles in the Organization data
+
+`siteJsonLd()` has no `sameAs`: CadetPrep has no social profiles yet (owner, 2026-11-30, "maybe in future"). When one
+exists (YouTube, Instagram), list it there; AI engines lean on YouTube and Reddit for SSB questions.
