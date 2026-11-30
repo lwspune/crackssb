@@ -6,7 +6,7 @@ import { ENTRIES, PYQ_VAULT } from '../entries.ts';
  * The entries and the notices they come from (D44). Each sitting's birth range is copied from its notice as
  * printed; these tests check every copy against the ages the notice prints beside it, so a mistyped digit fails.
  */
-const OFFICIAL = /^https:\/\/(www\.upsc\.gov\.in|afcat\.edcil\.co\.in|joinindianarmy\.nic\.in|cdnbbsr\.s3waas\.gov\.in)\//;
+const OFFICIAL = /^https:\/\/(www\.upsc\.gov\.in|afcat\.edcil\.co\.in|careerairforce\.gov\.in|joinindianarmy\.nic\.in|cdnbbsr\.s3waas\.gov\.in)\//;
 
 const series = ENTRIES.flatMap((e) => e.series.map((s) => ({ entry: e, s })));
 
@@ -64,6 +64,8 @@ describe('ENTRIES', () => {
     expect(born('cds-ima', 'cds-2')).toEqual(['2003-07-01', '2008-07-01']);
     expect(born('cds-afa', 'cds-2')).toEqual(['2003-07-01', '2007-07-01']);
     expect(born('cds-ota', 'cds-2')).toEqual(['2002-07-01', '2008-07-01']);
+    expect(born('afcat-flying', 'afcat-1')).toEqual(['2004-01-02', '2008-01-01']);
+    expect(born('afcat-ground', 'afcat-1')).toEqual(['2002-01-02', '2008-01-01']);
     expect(born('afcat-flying', 'afcat-2')).toEqual(['2003-07-02', '2007-07-01']);
     expect(born('afcat-ground', 'afcat-2')).toEqual(['2001-07-02', '2007-07-01']);
     expect(born('rimc', 'rimc-dec')).toEqual(['2013-07-02', '2015-01-01']);
@@ -80,10 +82,19 @@ describe('ENTRIES', () => {
     expect(label('tes', 'tes-jul', 0)).toBe('TES-57');
     expect(label('tes', 'tes-jul', 1)).toBe('TES-59');
     expect(label('tes', 'tes-jan', 1)).toBe('TES-54');
-    expect(label('afcat-flying', 'afcat-1', 1)).toBe('AFCAT 01/2027');
+    expect(label('afcat-flying', 'afcat-1', 0)).toBe('AFCAT 01/2027');
+    expect(label('afcat-flying', 'afcat-1', 1)).toBe('AFCAT 01/2028');
+    expect(label('afcat-flying', 'afcat-2', 0)).toBe('AFCAT 02/2026');
     expect(label('rimc', 'rimc-dec', 0)).toBe('RIMC entrance, Dec 2026');
     expect(label('aissee-6', 'aissee', 0)).toBe('AISSEE 2027');
     expect(label('rms-6', 'rms', 0)).toBe('RMS CET 2026');
+  });
+
+  it('takes AFCAT 01/2027 from its own notice: applications 12 Nov to 11 Dec 2026, exam 31 Jan 2027, course January 2028', () => {
+    const s = ENTRIES.find((e) => e.id === 'afcat-flying')!.series.find((x) => x.id === 'afcat-1')!;
+    expect(s.notified).toBe(true);
+    expect(s.notice.url).toBe('https://careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf');
+    expect(s.anchor).toMatchObject({ applyFrom: '2026-11-12', applyBy: '2026-12-11', exam: '2027-01-31', starts: '2028-01-01', ageOn: '2028-01-01' });
   });
 
   it('links each written exam to its page on PYQ Vault, mocks where PYQ Vault has them', () => {

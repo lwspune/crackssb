@@ -88,7 +88,7 @@ export const NOTICES = {
   nda2: { title: 'UPSC Examination Notice 10/2026-NDA-II', dated: '2026-05-20', url: 'https://www.upsc.gov.in/uploads/2026/06/Notif-NDA-II-2026-Engl-200526.pdf' },
   cds1: { title: 'UPSC Examination Notice 4/2026-CDS-I', dated: '2025-12-10', url: 'https://www.upsc.gov.in/' },
   cds2: { title: 'UPSC Examination Notice 11/2026-CDS-II', dated: '2026-05-20', url: 'https://www.upsc.gov.in/uploads/2026/06/Notif-CDS-II-2026-Engl-200526-1.pdf' },
-  afcat1: { title: 'Indian Air Force, AFCAT 01/2026 notification', dated: '2025-11-17', url: 'https://afcat.edcil.co.in/assets/images/news/AFCAT_02_2025/Notification_AFCAT_01-2026.pdf' },
+  afcat1: { title: 'Indian Air Force, AFCAT 01/2027 notification', dated: '2026-11-12', url: 'https://careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf' },
   afcat2: { title: 'Indian Air Force, AFCAT 02/2026 notification', dated: '2026-05-20', url: 'https://afcat.edcil.co.in/assets/images/news/AFCAT_02_2026/Notification%20for%20AFCAT%20Cycle%2002-2026.pdf' },
   tes52: { title: 'Indian Army, 10+2 TES-52 notification', dated: '2024-05-13', url: 'https://joinindianarmy.nic.in/' },
   tes57: { title: 'Indian Army, 10+2 TES-57 notification', dated: '2026-10-14', url: 'https://joinindianarmy.nic.in/writereaddata/Portal/NotificationPDF/NOTIFICATION_OF_TES-57.pdf' },
@@ -113,12 +113,12 @@ function cds(course: { starts1: IsoDate; starts2: IsoDate; ageOn1?: IsoDate; age
   ];
 }
 
-/** The IAF's two AFCAT cycles (2026). */
+/** The IAF's two AFCAT cycles: 01/2027 (read 2026-11-30, its notice prints no date: `dated` is applications opening) and 02/2026. */
 function afcat(ages: [number, number], born1: [IsoDate, IsoDate], born2: [IsoDate, IsoDate]): Series[] {
   return [
     {
-      id: 'afcat-1', notice: N.afcat1, notified: true, label: (k) => `AFCAT 01/${ndaYear(k)}`,
-      anchor: { applyFrom: '2025-11-17', applyBy: '2025-12-14', exam: '2026-01-31', starts: '2027-01-01', ageOn: '2027-01-01', ages, born: born1 },
+      id: 'afcat-1', notice: N.afcat1, notified: true, label: (k) => `AFCAT 01/${aisseeYear(k)}`,
+      anchor: { applyFrom: '2026-11-12', applyBy: '2026-12-11', exam: '2027-01-31', starts: '2028-01-01', ageOn: '2028-01-01', ages, born: born1 },
     },
     {
       id: 'afcat-2', notice: N.afcat2, notified: true, label: (k) => `AFCAT 02/${ndaYear(k)}`,
@@ -284,7 +284,7 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'afcat-flying', name: 'AFCAT: Flying', group: 'officer', summary: 'Indian Air Force, flying branch. Men and women.',
-    series: afcat([20, 24], ['2003-01-02', '2007-01-01'], ['2003-07-02', '2007-07-01']),
+    series: afcat([20, 24], ['2004-01-02', '2008-01-01'], ['2003-07-02', '2007-07-01']),
     education: { kind: 'degree' },
     marital: 'unmarried',
     subjects: 'pm',
@@ -294,7 +294,7 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'afcat-ground', name: 'AFCAT: Ground Duty', group: 'officer', summary: 'Indian Air Force, technical and non-technical branches. Men and women.',
-    series: afcat([20, 26], ['2001-01-02', '2007-01-01'], ['2001-07-02', '2007-07-01']),
+    series: afcat([20, 26], ['2002-01-02', '2008-01-01'], ['2001-07-02', '2007-07-01']),
     education: { kind: 'degree' },
     marital: 'unmarried',
     notes: ['Each branch lists the degrees it takes; technical branches need engineering.'],

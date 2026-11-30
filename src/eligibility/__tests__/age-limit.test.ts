@@ -64,6 +64,12 @@ describe('ageLimitView', () => {
     expect(v.answer[1]).toBe('Applications are open until 2 Dec 2026.');
   });
 
+  it('gives AFCAT 01/2027 from its notice, open now, not expected', () => {
+    const v = view('afcat');
+    expect(v.sections[0].rows[0]).toMatchObject({ label: 'AFCAT 01/2027', projected: false, applyBy: '2026-12-11' });
+    expect(v.answer[1]).toBe('Applications are open until 11 Dec 2026.');
+  });
+
   it('agrees with the calculator at both ends of every range, and a day outside', () => {
     const anyone = (dob: string, gender: Profile['gender']): Profile => ({ dob, gender, marital: 'unmarried', stage: { kind: 'graduate' }, stream: 'pcm', degree: 'engineering' });
     const schoolchild = (dob: string, cls: number): Profile => ({ dob, gender: 'male', stage: { kind: 'school', cls } });
