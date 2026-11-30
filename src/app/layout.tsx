@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Source_Serif_4 } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { SITE_URL } from '@/lib/site.ts';
+import { SITE_URL, SITE_VERIFICATION } from '@/lib/site.ts';
 import { BRAND } from '@/ui/brand.ts';
 import './globals.css';
 
@@ -12,6 +12,7 @@ const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-source-seri
 // Relative URLs in metadata (canonical, share images) resolve against the live address, on every deployment.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  verification: SITE_VERIFICATION,
   applicationName: BRAND.name,
   title: { default: `${BRAND.name} — ${BRAND.tagline}`, template: `%s · ${BRAND.name}` },
   description: 'Practise the SSB the way it is run: by day, against the real clock, with feedback drawn from your own words.',

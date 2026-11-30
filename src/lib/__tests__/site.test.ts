@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { SITE_URL, jsonLd, siteJsonLd } from '../site.ts';
+import { readFileSync } from 'node:fs';
+import { SITE_URL, SITE_VERIFICATION, jsonLd, siteJsonLd } from '../site.ts';
 
 describe('SITE_URL', () => {
   it('is the live address over https, with no trailing slash', () => {
@@ -23,5 +24,12 @@ describe('siteJsonLd — who runs the site, for search and AI engines', () => {
       expect(n.name).toBe('CadetPrep');
       expect(n.url).toBe(SITE_URL);
     }
+  });
+});
+
+describe('SITE_VERIFICATION', () => {
+  it('carries the Bing Webmaster Tools code, and the root layout publishes it on every page, the home page included', () => {
+    expect(SITE_VERIFICATION).toEqual({ other: { 'msvalidate.01': 'D7594D89D59BE46232518B5D0A290C81' } });
+    expect(readFileSync('src/app/layout.tsx', 'utf8')).toMatch(/verification: SITE_VERIFICATION/);
   });
 });
