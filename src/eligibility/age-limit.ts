@@ -3,7 +3,7 @@ import { addMonths, dayMonthYear } from './dates.ts';
 import type { IsoDate } from './dates.ts';
 import { educationReason, sittingsAhead, subjectsRule } from './engine.ts';
 import type { SittingAhead } from './engine.ts';
-import { ENTRIES } from './entries.ts';
+import { ENTRIES, PYQ_VAULT } from './entries.ts';
 import type { Entry, Notice } from './entries.ts';
 import { ATTEMPTS_PAGE } from './page.ts';
 
@@ -206,6 +206,8 @@ export interface HubRow {
   readonly ages: string;
   readonly next: string;
   readonly expected: boolean;
+  /** Where to practise its written exam on PYQ Vault (D44, D48): each entry's link, once. */
+  readonly practise: readonly { readonly href: string; readonly label: string }[];
 }
 
 export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; readonly reviewed: IsoDate } {
@@ -214,7 +216,9 @@ export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; rea
     const groups = groupBy(v.sections, (s) => agesText(s.rows[0].ages));
     const ages = groups.length === 1 ? agesText(v.sections[0].rows[0].ages) : groups.map((g) => `${agesText(g[0].rows[0].ages)} (${g.map((s) => s.short).join(', ')})`).join(', ');
     const first = v.sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
-    return { exam: page.exam, path: v.path, ages, next: first.label, expected: first.projected };
+    const practise = [...new Map(v.sections.flatMap((s) => (s.pyqVault ? [[s.pyqVault.path, s.pyqVault] as const] : []))).values()]
+      .map((p) => ({ href: `${PYQ_VAULT}${p.path}`, label: p.label }));
+    return { exam: page.exam, path: v.path, ages, next: first.label, expected: first.projected, practise };
   });
   return { rows, reviewed: ATTEMPTS_PAGE.reviewed };
 }

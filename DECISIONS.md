@@ -1116,3 +1116,23 @@ anchor updates its page the same day. Bing reporting still needs the owner's imp
 
 **Revisit if.** A page's sittings need more than a year ahead, an entry is added (it must join a page: tested), or
 IndexNow starts refusing (the workflow fails visibly).
+
+## D48 — The header's Exams tab opens the age-limit hub; each exam links its mocks there
+
+**Date:** 2026-11-30 · **Status:** Accepted · **Amends** D44 point 1 (the tab) and D47 (the hub)
+
+**Context.** The *Written mocks ↗* tab left for `pyqvault.com/mock`, PYQ Vault's catalogue of every exam, NEET and MPSC
+among them. The owner asked for a page of every defence exam, each opening its mocks on PYQ Vault, for search. A
+separate `/defence-exams` hub was built, then held unpushed: D47's `/age-limit` hub had shipped meanwhile with the same
+exams, ages and next sittings, and its exam pages already link their mocks. Two hubs of the same facts would compete
+in search (owner chose to fold it in; the branch `feat/defence-exams` keeps that work).
+
+**Decision.**
+
+1. **Tab *Exams* → `/age-limit`**, marked on the hub and on every `/age-limit/{exam}` page. The header never leaves the
+   site; the footer keeps PYQ Vault.
+2. **Each hub row links its written exam on PYQ Vault** under the exam's name, every entry's link once (Sainik School and
+   RMS have one per class), in a new tab, said to screen readers. The intro says the mocks open on PYQ Vault.
+
+**Revisit if.** A second hub is wanted for something the age-limit pages do not hold (paper patterns, syllabus): it
+should then link to these pages, not repeat them.

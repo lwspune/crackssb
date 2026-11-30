@@ -5,19 +5,17 @@ import { Mark } from '@/ui/icons.tsx';
 
 /**
  * The header and footer of the public pages (D43): the landing page, the guides and the calculator. No app shell,
- * no session. The written exam is PYQ Vault's (D44): its mocks are a tab here that leaves for that site.
+ * no session. The written exam is PYQ Vault's (D44): the Exams tab opens the age-limit hub, where each exam links its
+ * mocks there (D48), so the header itself never leaves the site.
  */
 
 const TABS = [
   { href: '/ssb-interview', label: 'SSB' },
   { href: '/attempts-calculator', label: 'Attempts calculator' },
+  { href: '/age-limit', label: 'Exams' },
 ] as const;
 
 const TAB = 'inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold hover:bg-white/10';
-
-function External() {
-  return <span aria-hidden="true" className="ml-1 text-navy-muted">↗</span>;
-}
 
 export function PublicHeader({ current }: { current?: string }) {
   return (
@@ -37,18 +35,13 @@ export function PublicHeader({ current }: { current?: string }) {
               <li key={t.href}>
                 <Link
                   href={t.href}
-                  aria-current={current === t.href ? 'page' : undefined}
+                  aria-current={current === t.href || current?.startsWith(`${t.href}/`) ? 'page' : undefined}
                   className={`${TAB} aria-[current=page]:bg-white/10 aria-[current=page]:text-navy-accent`}
                 >
                   {t.label}
                 </Link>
               </li>
             ))}
-            <li>
-              <a href={`${PYQ_VAULT}/mock`} target="_blank" rel="noopener" className={TAB} aria-label="Written mocks on PYQ Vault (opens in a new tab)">
-                Written mocks<External />
-              </a>
-            </li>
           </ul>
         </nav>
         <Link href="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold hover:bg-white/10">

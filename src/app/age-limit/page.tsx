@@ -23,7 +23,7 @@ export default function AgeLimitHub() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(hubJsonLd(hub)) }} />
-      <PublicHeader />
+      <PublicHeader current={AGE_LIMIT_HUB.path} />
 
       <main>
         <section data-surface="navy" aria-labelledby="hub-h" className="relative isolate overflow-hidden bg-navy text-navy-foreground">
@@ -39,7 +39,7 @@ export default function AgeLimitHub() {
             <p className="eyebrow mt-4 text-navy-accent">Age limits · from the official notices</p>
             <h1 id="hub-h" className="mt-3 text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">{AGE_LIMIT_HUB.heading}</h1>
             <p className="mt-5 text-lg text-navy-foreground/90">
-              Each notice prints the birth dates it allows, counted on the day the course or school year starts. Pick an exam for its next sittings, to the day.
+              Each notice prints the birth dates it allows, counted on the day the course or school year starts. Pick an exam for its next sittings, to the day; its mocks open on PYQ Vault.
             </p>
           </div>
         </section>
@@ -60,6 +60,14 @@ export default function AgeLimitHub() {
                   <tr key={r.path} className="align-top">
                     <th scope="row" className="px-4 py-3">
                       <Link href={r.path} className="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand-accent hover:underline">{r.exam}<span className="sr-only"> age limit</span></Link>
+                      {r.practise.map((p) => (
+                        <a key={p.href} href={p.href} target="_blank" rel="noopener" className="flex min-h-11 items-center text-xs font-semibold text-muted-foreground hover:text-foreground hover:underline">
+                          <span>
+                            {p.label}<span aria-hidden="true">&nbsp;↗</span>
+                            <span className="sr-only"> on PYQ Vault (opens in a new tab)</span>
+                          </span>
+                        </a>
+                      ))}
                     </th>
                     <td className="px-4 py-3 tabular-nums">{r.ages}</td>
                     <td className="px-4 py-3">

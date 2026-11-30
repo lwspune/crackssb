@@ -51,7 +51,7 @@ export default async function AgeLimitPage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ageLimitJsonLd(v)) }} />
-      <PublicHeader />
+      <PublicHeader current={v.path} />
 
       <main>
         <section data-surface="navy" aria-labelledby="age-h" className="relative isolate overflow-hidden bg-navy text-navy-foreground">

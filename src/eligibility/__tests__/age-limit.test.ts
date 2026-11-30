@@ -148,6 +148,16 @@ describe('hubView', () => {
     expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'cds')].ages).toBe('19 to 24 (IMA, INA), 20 to 24 (AFA), 19 to 25 (OTA)');
   });
 
+  it('sends each exam’s written exam to PYQ Vault, every entry’s link once (D48)', () => {
+    const row = (slug: string) => hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === slug)];
+    expect(row('nda').practise).toEqual([{ href: 'https://www.pyqvault.com/mock/exam/nda', label: 'NDA mocks' }]);
+    expect(row('cds').practise).toEqual([{ href: 'https://www.pyqvault.com/mock/exam/cds', label: 'CDS mocks' }]);
+    expect(row('rms').practise.map((p) => p.label)).toEqual(['RMS CET Class 6 papers', 'RMS CET Class 9 mocks']);
+    const hrefs = hub.rows.flatMap((r) => r.practise.map((p) => p.href));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const e of ENTRIES) expect(hrefs).toContain(`https://www.pyqvault.com${e.pyqVault!.path}`);
+  });
+
   it('is breadcrumbed and lists the pages for search engines', () => {
     const graph = hubJsonLd(hub)['@graph'];
     const list = graph.find((n) => n['@type'] === 'ItemList') as { itemListElement: { url: string }[] };

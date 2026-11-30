@@ -12,7 +12,7 @@ Vercel project and package keep the name crackssb.
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Schema, the 15-OLQ vector, edge-function contracts, the four seam rules, honest-claims policy |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, sprint order, gates, blockers, content lift |
 | [`UI.md`](./UI.md) | Roles (4 in schema, 3 experiences), the **seven runner modes** and their contracts, timing rules, per-role IA, build order |
-| [`DECISIONS.md`](./DECISIONS.md) | **D1–D46.** The long-form *why* trail. Append only; supersede rather than edit |
+| [`DECISIONS.md`](./DECISIONS.md) | **D1–D48.** The long-form *why* trail. Append only; supersede rather than edit |
 
 Read `DECISIONS.md` before changing anything in `src/scoring/` — most of what
 looks arbitrary there is a recorded decision with evidence behind it.
@@ -115,7 +115,7 @@ sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Goo
 `msvalidate.01` meta tag (`SITE_VERIFICATION` in `src/lib/site.ts`: removing it unverifies the site).
 
 **Attempts calculator, and the PYQ Vault split (D44, D45, D46).** PYQ Vault owns the written exam; this site the rest.
-Visitors' tabs: SSB · Attempts calculator · *Written mocks ↗* (to `pyqvault.com/mock`). `/attempts-calculator`
+Visitors' tabs: SSB · Attempts calculator · Exams (the `/age-limit` hub, D48: each exam links its mocks on PYQ Vault). `/attempts-calculator`
 (`src/eligibility/`) gives every sitting left for AISSEE 6/9, RMS CET 6/9, RIMC, NDA, TES, CDS (IMA, INA, AFA, OTA), AFCAT
 (Flying, Ground). Ages are each notice's printed birth range to the day, copied as printed (`entries.ts`, tested against
 the ages beside it); a sitting with no notice yet is the last notice of its series a year on, shown *Expected*. Move an
