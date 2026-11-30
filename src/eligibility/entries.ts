@@ -79,7 +79,8 @@ export const PYQ_VAULT = 'https://www.pyqvault.com';
 
 const NTA_CDN = 'https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads';
 
-const N = {
+/** Every notice an entry cites, by key. Guides cite these too, so a notice that moves is fixed in one place. */
+export const NOTICES = {
   aissee: { title: 'NTA, AISSEE-2027 Information Bulletin', dated: '2026-11-03', url: `${NTA_CDN}/2026/11/202611031403322790.pdf` },
   rms: { title: 'NTA, RMS CET-2026 Information Bulletin', dated: '2026-09-23', url: `${NTA_CDN}/2026/10/20261015369621797.pdf` },
   rimc: { title: 'NTA, RIMCEE-2026 Information Bulletin', dated: '2026-09-01', url: `${NTA_CDN}/2026/09/202609011042052466.pdf` },
@@ -92,6 +93,7 @@ const N = {
   tes52: { title: 'Indian Army, 10+2 TES-52 notification', dated: '2024-05-13', url: 'https://joinindianarmy.nic.in/' },
   tes57: { title: 'Indian Army, 10+2 TES-57 notification', dated: '2026-10-14', url: 'https://joinindianarmy.nic.in/writereaddata/Portal/NotificationPDF/NOTIFICATION_OF_TES-57.pdf' },
 } as const satisfies Record<string, Notice>;
+const N = NOTICES;
 
 const year = (base: number) => (k: number) => base + k;
 const ndaYear = year(2026);

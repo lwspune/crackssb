@@ -1,3 +1,4 @@
+import { NOTICES } from '@/eligibility/entries.ts';
 import { SITE_URL } from '@/lib/site.ts';
 import { INSTRUMENT_CONFIGS } from '@/runner/modes.ts';
 import type { RunnerConfig } from '@/runner/modes.ts';
@@ -115,7 +116,7 @@ export const SSB_GUIDE = {
     { q: 'Should you memorise TAT stories or WAT sentences?', a: 'No. Assessors recognise memorised answers, and they say nothing about you. Practise writing your own, on the clock.' },
   ],
   sources: [
-    { id: UPSC, label: 'UPSC, NDA & NA Examination (II) 2026 notice: Appendix I and “Intelligence and Personality Test”', url: 'https://www.upsc.gov.in/sites/default/files/Notif-NDA-II-2026-Engl-200526.pdf' },
+    { id: UPSC, label: 'UPSC, NDA & NA Examination (II) 2026 notice: Appendix I and “Intelligence and Personality Test”', url: NOTICES.nda2.url },
   ],
 } as const;
 
