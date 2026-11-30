@@ -243,7 +243,7 @@ supabase/migrations/     0001 tenancy+clock · 0002 FK indexes · 0003 people cr
                          · 0019 WAT review: submit_for_review takes WAT, review_wat, review_queue + WAT (D41)
                          · 0020 Google sign-up: profiles.joined_via, the before-user-created hook, a Google user's profile by trigger · 0021 that trigger on update too (D42)
                          · 0022 leads + submit_lead · 0023 submit_lead for the service role only (D45)
-                         · 0024 leads.name, exam_interest, marital nullable, a submit_lead with them beside the old (D46)
+                         · 0024 leads.name, exam_interest, marital nullable, a submit_lead with them beside the old · 0025 the old one dropped (D46)
 corpus/                  candidate data — records/ is GITIGNORED
 content/                 stimulus material — WAT deck, item bank, TAT pictures + sets (tat/), the graded batch's TAT slides (tat-images/), OIR transcriptions (oir/) + oir-items.json
 scripts/                 build + measurement entry points
