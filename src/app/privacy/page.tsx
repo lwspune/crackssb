@@ -27,11 +27,15 @@ export default function PrivacyPage() {
     <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 md:py-14">
       <Link href="/login" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-accent hover:underline">← Sign in</Link>
       <h1 className="mt-4 text-3xl font-bold tracking-tight md:text-4xl">Privacy</h1>
-      <p className="mt-2 text-sm text-muted-foreground">{BRAND.name} · updated 22 October 2026</p>
+      <p className="mt-2 text-sm text-muted-foreground">{BRAND.name} · updated 30 November 2026</p>
 
       <Section title="What we keep">
         <p>Your name and email: from Google when you sign in with Google, or from your academy when it makes your login. An academy may also add your date of birth and mobile number.</p>
         <p>What you do here: your answers, the photos of your answer sheets, your recorded narrations, and the marks and notes a mentor gives them.</p>
+        <p>
+          From the attempts calculator: the mobile number, city and answers you give (date of birth, gender, class or degree,
+          subjects and marital status), with the consent you ticked. We use them to contact you about preparation.
+        </p>
       </Section>
 
       <Section title="Who sees it">
@@ -50,7 +54,8 @@ export default function PrivacyPage() {
       <Section title="Deleting it">
         <p>
           Write to <a href={`mailto:${CONTACT}`} className="font-semibold text-brand-accent hover:underline">{CONTACT}</a> from the email you sign in with, and we
-          delete your account and everything in it.
+          delete your account and everything in it. For the attempts calculator, write to the same address and give the mobile
+          number you entered, and we delete what was kept with it.
         </p>
       </Section>
     </main>

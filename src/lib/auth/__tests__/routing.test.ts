@@ -134,8 +134,8 @@ describe('entryFor — what the proxy does with a request', () => {
 });
 
 describe('PUBLIC_PAGES — what the sitemap lists', () => {
-  it('is the landing page, the privacy policy and the guides, each reachable without a session', () => {
-    expect(PUBLIC_PAGES).toEqual(['/', '/privacy', '/ssb-interview']);
+  it('is the landing page, the privacy policy, the guides and the eligibility calculator, each reachable without a session', () => {
+    expect(PUBLIC_PAGES).toEqual(['/', '/privacy', '/ssb-interview', '/attempts-calculator']);
     for (const p of PUBLIC_PAGES) expect(entryFor(p, false).kind).not.toBe('login');
   });
 

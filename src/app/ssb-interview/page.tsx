@@ -48,7 +48,7 @@ export default function SsbInterviewGuide() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(guideJsonLd()) }} />
-      <PublicHeader />
+      <PublicHeader current={SSB_GUIDE.path} />
 
       <main>
         <section data-surface="navy" aria-labelledby="guide-h" className="relative isolate overflow-hidden bg-navy text-navy-foreground">

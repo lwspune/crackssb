@@ -66,7 +66,7 @@ export function safeNext(next: string | null, role: Role): string | null {
 }
 
 /** The pages anyone may read and search engines should find: the sitemap lists exactly these. */
-export const PUBLIC_PAGES: readonly string[] = ['/', '/privacy', '/ssb-interview'];
+export const PUBLIC_PAGES: readonly string[] = ['/', '/privacy', '/ssb-interview', '/attempts-calculator'];
 
 /** The landing page's real route. Visitors with no session see it at `/`; its own path redirects there, so it has one address. */
 export const LANDING = '/welcome';
