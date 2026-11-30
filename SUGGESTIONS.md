@@ -602,7 +602,7 @@ repo: either compare the notice's dates, or link to `/attempts-calculator`.
 
 The header has SSB (the one guide) and the Attempts calculator. OIR is the next guide; then the tab.
 
-### URGENT: Next.js 16.4.0 has critical advisories, and its CLI now stops `build` and `dev`
+### ~~URGENT: Next.js 16.4.0 has critical advisories, and its CLI now stops `build` and `dev`~~ — done 2026-11-30: next 16.4.6 (73db6f0), no `next` advisory left
 
 `npm audit` (2026-11-30): 15 advisories on `next` 16.0.0–16.4.4, three critical, two of them unauthenticated remote code
 execution (GHSA-2464-fhr4-w9xw, image optimisation with SVG; GHSA-673q-mjm6-r5xr, `use cache` with typed arrays). The
@@ -634,3 +634,14 @@ different numbers from one source. If spam appears in `/admin/leads`, add a limi
 0024 added a `submit_lead` with the name and exam beside the old one, which the deployed site called until then. Once
 the D46 code is live and a save works, add 0025: `DROP FUNCTION public.submit_lead(text, text, text, date, text, text,
 text, smallint, smallint, smallint, text, text, text[]);` (the 13-argument one).
+
+## 2026-11-30 (dependency audit)
+
+### vitest stays on 3.2: 4 and 5 break on a lowercase drive letter
+
+`npm audit` still lists `vitest` (critical, ≤4.1.10), `tinypool` (critical) and `@vitest/mocker` (moderate). All are
+dev-only: nothing ships, and exploiting them needs vitest's server reachable or attacker-made options. The fix is
+vitest ≥4.1.12, but 4.1.12 and 5.1.2 load themselves twice on Windows when the working directory reads `c:\…` (how
+VS Code opens it): every file fails with "Vitest failed to find the runner" and nothing runs. From `C:\…` both pass
+all 2872. A normalised `root` in the config and a `process.chdir` in it do not help. Repro: `cmd /c "cd /d
+c:\<repo> && npx vitest run"`. Upgrade once a release passes that; vite is pinned at ^7.3.8 meanwhile.
