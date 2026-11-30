@@ -1086,3 +1086,33 @@ so a married graduate who skipped it got CDS and AFCAT wrong).
 5. **Every PYQ Vault link opens in a new tab**, and says so to screen readers.
 6. **0024** adds `name` and `exam_interest` and lets `marital` be null; a `submit_lead` taking the new fields sits beside
    the old one, which the deployed site calls until this code is live. **0025 drops the old one after the deploy.**
+
+## D47 — Age-limit pages per exam, and IndexNow on every deploy
+
+**Date:** 2026-11-30 · **Status:** Accepted
+
+**Context.** The owner asked how to grow search and AI-answer traffic. Google Search Console was set up; Bing (which feeds
+ChatGPT search and Copilot) was not. "NDA age limit", "CDS age limit" and their siblings are among the most searched
+defence queries, and the exact birth ranges were already in `entries.ts`, tested against the notices, but only reachable
+through the calculator, behind its lead form (D45), where neither a crawler nor an AI engine can read them.
+
+**Decision.**
+
+1. **One public page per exam people search for**, not per entry: `/age-limit/{nda,cds,afcat,army-tes,sainik-school,rms,rimc}`
+   and a hub at `/age-limit`. Each opens with the answer ("For NDA (I) 2027, you must be born between ..."), then the
+   sittings whose applications close in the next twelve months, the other rules, a short FAQ, the notices and JSON-LD.
+2. **The rule is shown without the lead form** (owner): the pages give the age range; the calculator keeps the form for a
+   person's own sittings, and every page sends there.
+3. **Every date is the engine's** (`sittingsAhead`, now exported with the ages and the day they are counted on), so a
+   page and the calculator cannot disagree: a test checks both boundary days of every row, and a day outside each.
+   Rebuilt daily (ISR), so the next sitting moves on without a deploy.
+4. **Expected never says "no notice yet".** A new notice can be out before its series is moved to it (AFCAT 01/2027 was);
+   the pages and the calculator say the dates follow the latest notice read here, and name it.
+5. **IndexNow after every Production deploy**, from a GitHub Action on Vercel's deployment status: it reads the live
+   sitemap and checks the key file is served before sending. The key is public by design.
+
+**Consequences.** The footer on every public page links the age limits. When a notice comes out, moving its series'
+anchor updates its page the same day. Bing reporting still needs the owner's import from Search Console.
+
+**Revisit if.** A page's sittings need more than a year ahead, an entry is added (it must join a page: tested), or
+IndexNow starts refusing (the workflow fails visibly).

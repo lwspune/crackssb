@@ -33,7 +33,7 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2873 tests passing · npm test        lint clean · npm run lint        npm run build green
+2901 tests passing · npm test        lint clean · npm run lint        npm run build green
 250 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
@@ -107,6 +107,11 @@ today. Google Cloud project `cadetprep-512117`, client "CadetPrep web". Sign-ups
 every crawler in, AI ones included; `metadataBase` makes `cadetprep.in` canonical; the share image and icons are drawn by
 `next/og`. Guides: `/ssb-interview` (the five days, `src/guides/ssb-interview.ts`: official facts cite the UPSC notice, timings
 from the runner's config, standards from `thresholds.ts`; OIR gets no numbers, ours are a mock's). One per test next (SUGGESTIONS.md).
+**Age limits (D47):** `/age-limit` and one page per exam (`/age-limit/nda`, `cds`, `afcat`, `army-tes`, `sainik-school`, `rms`,
+`rimc`; `src/eligibility/age-limit.ts`): the answer first, the sittings closing in the next year, every date the engine's
+(tested equal to the calculator at both ends of every range), rebuilt daily. *Expected* names the notice it follows, never "no
+notice yet". **IndexNow (D47):** after each Production deploy `.github/workflows/indexnow.yml` runs `npm run indexnow`, which
+sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Google Search Console is set up; Bing is not yet.
 
 **Attempts calculator, and the PYQ Vault split (D44, D45, D46).** PYQ Vault owns the written exam; this site the rest.
 Visitors' tabs: SSB · Attempts calculator · *Written mocks ↗* (to `pyqvault.com/mock`). `/attempts-calculator`
@@ -210,7 +215,7 @@ src/ui/
                          row check, browser and server), people-sheet.ts (template, upload → rows, logins file), PeopleTable, PersonManage, PasswordField,
                          LoginHandout + login-message.ts (the WhatsApp message, D31) · CreateAcademyForm · GoogleSignIn (D42)
 src/eligibility/         dates.ts (calendar dates as strings, no time zone) · entries.ts (each notice, as printed) · engine.ts (checkEligibility, pure) · page.ts (copy, FAQ, JSON-LD)
-                         · lead.ts (parseLead, CONSENT_TEXT) — D44, D45 · src/app/actions/lead.ts saveLead · src/admin/leads.ts + src/lib/admin/leads.ts (the owner's list)
+                         · lead.ts (parseLead, CONSENT_TEXT) — D44, D45 · age-limit.ts (the age-limit pages' views + JSON-LD, D47) · src/app/actions/lead.ts saveLead · src/admin/leads.ts + src/lib/admin/leads.ts (the owner's list)
 src/admin/candidates.ts  the owner's view of candidates with no academy (D42): candidateRows, searchCandidates — pure
 src/lib/
   admin/candidates.ts    solo candidates, their sessions, one person's mocks scored via test_result (D42) · supabase/pages.ts allPages (past 1000 rows)
@@ -228,6 +233,7 @@ src/lib/
   sheet/                 zip.ts (stored write, stored/deflate read, size limits before unpacking) · xlsx.ts · csv.ts — no package (D31)
   supabase/              server · browser (the user's RLS client) · admin (service role — only after the DB says yes)
 src/proxy.ts             refreshes the session; routes by it (entryFor): the landing page at / or /login for visitors with none (optimistic only)
+src/lib/indexnow.ts      the IndexNow key, body, sitemap parse (no imports: the script loads it under plain Node) · today.ts (India's date)
 src/lib/site.ts          SITE_URL, JSON-LD (escaped) · src/app/robots.ts, sitemap.ts, opengraph-image.tsx, apple-icon.tsx, icon.svg, welcome/ (D43)
 src/db/admin/            users.ts (insertAccount, user:create) · people.ts (createPeople — D23) · manage.ts (password, switch off, remove — D31)
                          · uploads.ts (sheet photos) · narration.ts (takes, submitForReview + sweep) — the database decides first, then links are signed (D34)
@@ -252,13 +258,14 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2873 tests (never touches the database)
+npm test              # 2901 tests (never touches the database)
 npm run test:db       # 250 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000
 npm run build         # production build (type-checks app code)
 npm run lint
 npm run typecheck     # everything, tests included — 4 known errors, see SUGGESTIONS.md
+npm run indexnow      # the live sitemap -> IndexNow (Bing etc.); CI runs it after each Production deploy
 npm run audit:mobile  # live build at 320/360/390px + keyboard-up runner; exits 1 on a finding. Needs a CDP browser and test logins in AUDIT_CANDIDATE_* / AUDIT_STAFF_* (script header)
 npm run measure       # what share of assessor marks each layer reproduces
 npm run consistency   # Layer 4 over the corpus
@@ -321,6 +328,11 @@ reasoning; strike items there when done rather than deleting them.
 
 A local pre-commit hook (`.git/hooks/pre-commit`, not versioned — recreate it on a fresh clone) runs
 the candidate-name scan and refuses the commit on a hit.
+
+**A worktree needs its own `npm ci` and a link to `corpus/records/`.** A `node_modules` junction breaks Turbopack ("Could not
+find the Next.js package") and, when its drive letter's case differs from git's `C:`, vitest under the hook ("No test suite
+found"), so the hook refuses every commit. Without `corpus/records/` the name scan skips and checks nothing: junction it in
+(gitignored), and remove the junction itself (`rmdir`) before removing the worktree.
 
 Remote: **private** `github.com/lwspune/crackssb` (branch `main`) — keep it private: it holds the OIR book with answer keys and pseudonymised candidate quotes. Before any commit or push, `git status` and re-scan for names
 (D21; `no-candidate-names.test.ts` does the scan locally) — the `.gitignore` covers `corpus/records/`, `corpus/reports/`, `corpus/report-findings.json`

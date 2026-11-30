@@ -576,8 +576,8 @@ waits for a 360 and a yes.
 
 ### Move each series to its new notice as it comes out
 
-NDA (I) 2027 and CDS (I) 2027 are due in December 2026, AFCAT 01/2027's full notification is out (the anchor is
-still 01/2026), TES-58 next May. Each is a change to one anchor in `src/eligibility/entries.ts`; the range test checks
+NDA (I) 2027 and CDS (I) 2027 are due in December 2026, TES-58 next May. (AFCAT 01/2027 done 2026-11-30, from
+careerairforce.gov.in.) Each move also updates its age-limit page (D47). Each is a change to one anchor in `src/eligibility/entries.ts`; the range test checks
 the copy, and `ELIGIBILITY_PAGE.reviewed` takes the new date.
 
 ### TES January series cites the Army site, not its notice
@@ -653,3 +653,15 @@ c:\<repo> && npx vitest run"`. Upgrade once a release passes that; vite is pinne
 
 `siteJsonLd()` has no `sameAs`: CadetPrep has no social profiles yet (owner, 2026-11-30, "maybe in future"). When one
 exists (YouTube, Instagram), list it there; AI engines lean on YouTube and Reddit for SSB questions.
+
+## 2026-11-30 (age-limit pages, IndexNow — D47)
+
+### Watch the first IndexNow run
+
+The workflow fires on the first Production deploy after this lands. Check its run in GitHub Actions says `IndexNow 200`
+or `202`. A 403 means the key file was not readable; a 422 a page off the host.
+
+### More age-limit pages when entries are added
+
+The second batch (TGC, SSC Tech, NCC Special Entry, Navy 10+2 B.Tech) each joins a page or gets one; the test that every
+entry is on exactly one page fails until it does.
