@@ -1063,3 +1063,26 @@ retention period or export yet (SUGGESTIONS.md); deletion is on request.
 
 **Revisit if.** Visitors leave at the number (results could show first, the number asked after), spam arrives from many
 numbers, or LWS Pune is to call as well (the consent wording must then name it).
+
+## D46 — The attempts calculator: earliest sitting first, an exam to aim for, the candidate's name
+
+**Date:** 2026-11-30 · **Status:** Accepted · **Amends** D45
+
+**Context.** On the live page a Class 7 candidate saw RMS CET 2027 (December) above RIMC (June 2027), because cards
+followed a fixed list. The owner asked for the earliest attempt first, PYQ Vault in a new tab, an optional choice of
+exam, the candidate's name, and marital status for CDS and AFCAT (it was shown from Class 11 but pre-set to Unmarried,
+so a married graduate who skipped it got CDS and AFCAT wrong).
+
+**Decision.**
+
+1. **One list, by first sitting** (its exam; TES, which has none, by the day applications close). The fixed
+   Schools / Officer entries headings are gone.
+2. **"Exam you're aiming for (optional)"**: seven families (Sainik School, RMS, RIMC, NDA, TES, CDS, AFCAT; CDS is its
+   four academies, AFCAT its two branches). Its entries come first, marked *Your choice*; if none is open, a note at
+   the top says why and the rest still show. Kept with the lead (`exam_interest`).
+3. **Candidate's name**, required, 2 to 80 letters, kept with the lead.
+4. **Marital status has no pre-set answer**: asked from Class 11, or at any class when NDA, TES, CDS or AFCAT is the
+   aim, and required when asked. Not asked, it is stored as null and the engine counts it as unmarried.
+5. **Every PYQ Vault link opens in a new tab**, and says so to screen readers.
+6. **0024** adds `name` and `exam_interest` and lets `marital` be null; a `submit_lead` taking the new fields sits beside
+   the old one, which the deployed site calls until this code is live. **0025 drops the old one after the deploy.**

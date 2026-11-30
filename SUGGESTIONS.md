@@ -628,3 +628,9 @@ called. The privacy page promises only the first, on request.
 Each number is held to five a day (0022) and bots that fill the hidden field are dropped, but nothing limits many
 different numbers from one source. If spam appears in `/admin/leads`, add a limit per IP in the action (Vercel's
 `x-forwarded-for`) or a challenge.
+
+### Drop the old submit_lead after D46 deploys (0025)
+
+0024 added a `submit_lead` with the name and exam beside the old one, which the deployed site called until then. Once
+the D46 code is live and a save works, add 0025: `DROP FUNCTION public.submit_lead(text, text, text, date, text, text,
+text, smallint, smallint, smallint, text, text, text[]);` (the 13-argument one).
