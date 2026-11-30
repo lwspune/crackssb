@@ -309,7 +309,7 @@ function Results({ list, exam }: { list: EntryResult[]; exam: ExamFamily | null 
         {open.length === 0 ? 'No entry is open to you.' : `${open.length} of ${list.length} entries open to you.`}
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        <span className="font-semibold text-foreground">Expected</span> means no notice yet: the last notice, a year on. Read the notice before you apply.
+        <span className="font-semibold text-foreground">Expected</span> means the dates follow the latest notice read here, moved on a year or more. Read the new notice before you apply.
       </p>
 
       {missed && (

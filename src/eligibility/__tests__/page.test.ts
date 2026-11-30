@@ -27,6 +27,12 @@ describe('ATTEMPTS_PAGE', () => {
     expect(ATTEMPTS_PAGE.title).toMatch(/attempts calculator/i);
   });
 
+  it('says what Expected means without claiming no notice exists: a new one can be out before its series moves', () => {
+    const copy = ATTEMPTS_PAGE.how.join(' ');
+    expect(copy).toContain('A sitting is marked expected when its dates follow the latest notice read here');
+    expect(copy).not.toMatch(/no notice/i);
+  });
+
   it('makes no claim the honest-claims policy forbids', () => {
     const copy = JSON.stringify(ATTEMPTS_PAGE);
     expect(copy).not.toMatch(/\bfree\b|\bAI\b|guarantee|assured|100 ?%|sure[- ]shot|exact(ly)? how many/i);

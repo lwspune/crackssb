@@ -166,6 +166,9 @@ describe('AttemptsCalculator (D44, D46)', () => {
     const ota = screen.getByRole('article', { name: /cds: ota/i });
     expect(within(ota).getByText(/all 7 sittings/i).closest('summary')).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: /entries open to you/i }).textContent).not.toMatch(/in all/i);
+    // A new notice can be out before its series is moved to it, so Expected never claims there is none.
+    expect(document.body.textContent).toMatch(/Expected means the dates follow the latest notice read here/);
+    expect(document.body.textContent).not.toMatch(/no notice/i);
   });
 
   it('says why an entry is closed', async () => {

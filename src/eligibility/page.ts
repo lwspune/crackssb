@@ -22,7 +22,7 @@ export const ATTEMPTS_PAGE = {
   how: [
     'Age is checked against the birth dates each notice prints, to the day.',
     'Schooling is checked on the day applications close. Appearing in Class 12 counts for NDA; the final year of a degree counts for CDS and AFCAT.',
-    'A sitting no notice has published yet is marked expected: it is the last notice a year on. Dates move, so read the notice before you apply.',
+    'A sitting is marked expected when its dates follow the latest notice read here, moved on a year or more. Read the new notice before you apply.',
     'Marks, medical and physical standards are not checked.',
   ],
   faq: [
