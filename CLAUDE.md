@@ -33,7 +33,7 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2901 tests passing · npm test        lint clean · npm run lint        npm run build green
+2902 tests passing · npm test        lint clean · npm run lint        npm run build green
 250 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
@@ -111,7 +111,8 @@ from the runner's config, standards from `thresholds.ts`; OIR gets no numbers, o
 `rimc`; `src/eligibility/age-limit.ts`): the answer first, the sittings closing in the next year, every date the engine's
 (tested equal to the calculator at both ends of every range), rebuilt daily. *Expected* names the notice it follows, never "no
 notice yet". **IndexNow (D47):** after each Production deploy `.github/workflows/indexnow.yml` runs `npm run indexnow`, which
-sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Google Search Console is set up; Bing is not yet.
+sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Google Search Console is set up; Bing Webmaster Tools too, in the PYQ Vault account, verified by the
+`msvalidate.01` meta tag (`SITE_VERIFICATION` in `src/lib/site.ts`: removing it unverifies the site).
 
 **Attempts calculator, and the PYQ Vault split (D44, D45, D46).** PYQ Vault owns the written exam; this site the rest.
 Visitors' tabs: SSB · Attempts calculator · *Written mocks ↗* (to `pyqvault.com/mock`). `/attempts-calculator`
@@ -258,7 +259,7 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2901 tests (never touches the database)
+npm test              # 2902 tests (never touches the database)
 npm run test:db       # 250 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000

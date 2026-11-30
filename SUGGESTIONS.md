@@ -549,7 +549,8 @@ OIR count and no per-test timings; a guide that states one says it is as candida
 
 ### Register with Google Search Console and Bing Webmaster Tools
 
-**2026-11-30:** Google Search Console is done (owner). Bing is not: in Bing Webmaster Tools, *Import from Google
+**2026-11-30:** both done. Bing: added to the PYQ Vault Bing account and verified by meta tag (the import found no
+site: cadetprep.in's Search Console is under another Google account). Was: in Bing Webmaster Tools, *Import from Google
 Search Console* needs no DNS record. IndexNow pings Bing on every deploy, but only Webmaster Tools reports rankings.
 
 The owner's step: verify `cadetprep.in` (a DNS TXT record at GoDaddy) in both and submit `/sitemap.xml`. Bing feeds
