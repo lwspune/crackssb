@@ -12,7 +12,7 @@ Vercel project and package keep the name crackssb.
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Schema, the 15-OLQ vector, edge-function contracts, the four seam rules, honest-claims policy |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, sprint order, gates, blockers, content lift |
 | [`UI.md`](./UI.md) | Roles (4 in schema, 3 experiences), the **seven runner modes** and their contracts, timing rules, per-role IA, build order |
-| [`DECISIONS.md`](./DECISIONS.md) | **D1–D43.** The long-form *why* trail. Append only; supersede rather than edit |
+| [`DECISIONS.md`](./DECISIONS.md) | **D1–D45.** The long-form *why* trail. Append only; supersede rather than edit |
 
 Read `DECISIONS.md` before changing anything in `src/scoring/` — most of what
 looks arbitrary there is a recorded decision with evidence behind it.
@@ -33,8 +33,8 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2781 tests passing · npm test        lint clean · npm run lint        npm run build green
-243 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
+2861 tests passing · npm test        lint clean · npm run lint        npm run build green
+249 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
 **Type-checking is new.** `npm run typecheck` checks everything and currently
@@ -107,6 +107,15 @@ today. Google Cloud project `cadetprep-512117`, client "CadetPrep web". Sign-ups
 every crawler in, AI ones included; `metadataBase` makes `cadetprep.in` canonical; the share image and icons are drawn by
 `next/og`. Guides: `/ssb-interview` (the five days, `src/guides/ssb-interview.ts`: official facts cite the UPSC notice, timings
 from the runner's config, standards from `thresholds.ts`; OIR gets no numbers, ours are a mock's). One per test next (SUGGESTIONS.md).
+
+**Attempts calculator, and the PYQ Vault split (D44, D45).** PYQ Vault owns the written exam; this site the rest.
+Visitors' tabs: SSB · Attempts calculator · *Written mocks ↗* (to `pyqvault.com/mock`). `/attempts-calculator`
+(`src/eligibility/`) gives every sitting left for AISSEE 6/9, RMS CET 6/9, RIMC, NDA, TES, CDS (IMA, INA, AFA, OTA), AFCAT
+(Flying, Ground). Ages are each notice's printed birth range to the day, copied as printed (`entries.ts`, tested against
+the ages beside it); a sitting with no notice yet is the last notice of its series a year on, shown *Expected*. Move an
+anchor when its new notice comes out. Results need a mobile number, city and consent first (D45): `saveLead` checks them
+(`lead.ts`), works out the open entries itself and keeps everything entered through `submit_lead`, which only the service
+role may call (0022, 0023); the superadmin reads them at `/admin/leads`. Each written exam links to PYQ Vault.
 
 **Layered access (D25).** Staff also reach the student app and the superadmin reaches all three, through a switcher.
 Staff tests are flagged `by_staff` by the database and must stay out of results and item statistics.
@@ -198,6 +207,8 @@ src/ui/
   auth/ · staff/ · admin/  LoginForm, ChangePasswordForm · AddPeopleForm (one person by fields | many from Excel), people-rows.ts (the one
                          row check, browser and server), people-sheet.ts (template, upload → rows, logins file), PeopleTable, PersonManage, PasswordField,
                          LoginHandout + login-message.ts (the WhatsApp message, D31) · CreateAcademyForm · GoogleSignIn (D42)
+src/eligibility/         dates.ts (calendar dates as strings, no time zone) · entries.ts (each notice, as printed) · engine.ts (checkEligibility, pure) · page.ts (copy, FAQ, JSON-LD)
+                         · lead.ts (parseLead, CONSENT_TEXT) — D44, D45 · src/app/actions/lead.ts saveLead · src/admin/leads.ts + src/lib/admin/leads.ts (the owner's list)
 src/admin/candidates.ts  the owner's view of candidates with no academy (D42): candidateRows, searchCandidates — pure
 src/lib/
   admin/candidates.ts    solo candidates, their sessions, one person's mocks scored via test_result (D42) · supabase/pages.ts allPages (past 1000 rows)
@@ -229,6 +240,7 @@ supabase/migrations/     0001 tenancy+clock · 0002 FK indexes · 0003 people cr
                          · 0018 SRT + SDT: timings, SRT sets, start_srt, A-D only for OIR, submit for both, review_srt, review_sdt (D39, D40)
                          · 0019 WAT review: submit_for_review takes WAT, review_wat, review_queue + WAT (D41)
                          · 0020 Google sign-up: profiles.joined_via, the before-user-created hook, a Google user's profile by trigger · 0021 that trigger on update too (D42)
+                         · 0022 leads + submit_lead · 0023 submit_lead for the service role only (D45)
 corpus/                  candidate data — records/ is GITIGNORED
 content/                 stimulus material — WAT deck, item bank, TAT pictures + sets (tat/), the graded batch's TAT slides (tat-images/), OIR transcriptions (oir/) + oir-items.json
 scripts/                 build + measurement entry points
@@ -237,8 +249,8 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2781 tests (never touches the database)
-npm run test:db       # 243 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
+npm test              # 2861 tests (never touches the database)
+npm run test:db       # 249 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000
 npm run build         # production build (type-checks app code)

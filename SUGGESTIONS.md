@@ -568,3 +568,63 @@ Found when `/privacy` was added to the audit's signed-out pages: the inline emai
 44 px rule. WCAG 2.5.8 exempts links inside a sentence, so the likely fix is teaching the audit that exception, not
 reshaping the page. `/privacy` stays out of `PUBLIC_PAGES` in `scripts/audit-mobile.mjs` until then. Shipped, so it
 waits for a 360 and a yes.
+
+## 2026-11-30 (eligibility calculator, PYQ Vault split — D44)
+
+### Move each series to its new notice as it comes out
+
+NDA (I) 2027 and CDS (I) 2027 are due in December 2026, AFCAT 01/2027's full notification is out (the anchor is
+still 01/2026), TES-58 next May. Each is a change to one anchor in `src/eligibility/entries.ts`; the range test checks
+the copy, and `ELIGIBILITY_PAGE.reviewed` takes the new date.
+
+### TES January series cites the Army site, not its notice
+
+Its anchor is TES-52 (Jan 2025), read from a copy of the Army's notice; the joinindianarmy.nic.in PDF for it does not
+resolve. Replace with TES-56's own PDF when one can be fetched, or move the anchor to TES-58.
+
+### Second batch of entries
+
+TGC, SSC Tech, NCC Special Entry, Navy 10+2 B.Tech (owner, 2026-11-30). Each needs its notice read and its ranges
+tested like the first batch.
+
+### PYQ Vault links back (the other repo)
+
+A line on PYQ Vault's defence exam pages ("Cleared the written? Prepare for the SSB") pointing at the guide and
+`/attempts-calculator`. A change in Question_Bank, its own branch.
+
+### lwspune.in's NDA attempts calculator is a day out at the ends of every range
+
+Its `ageAtJoining >= 16.5 && <= 19.5` on days / 365.25 admits 2 Jul 2010 and refuses 1 Jul 2007 for NDA (I) 2026,
+and the reverse pair for NDA (II) 2026 (checked by running its own function, 2026-11-30). The owner's site, not this
+repo: either compare the notice's dates, or link to `/attempts-calculator`.
+
+### A Guides tab, once there is a second guide
+
+The header has SSB (the one guide) and the Attempts calculator. OIR is the next guide; then the tab.
+
+### URGENT: Next.js 16.4.0 has critical advisories, and its CLI now stops `build` and `dev`
+
+`npm audit` (2026-11-30): 15 advisories on `next` 16.0.0–16.4.4, three critical, two of them unauthenticated remote code
+execution (GHSA-2464-fhr4-w9xw, image optimisation with SVG; GHSA-673q-mjm6-r5xr, `use cache` with typed arrays). The
+live site builds the same version. `next build` compiles every route, then exits 1 with an upgrade notice; `next dev`
+stops once and runs on retry. Upgrade to a patched 16.4.x on its own branch, full tests + audit, before anything else
+ships. Owner to say yes.
+
+### Backfill ledger: the SSB guide's UPSC source link is a 404
+
+`src/guides/ssb-interview.ts` cites `https://www.upsc.gov.in/sites/default/files/Notif-NDA-II-2026-Engl-200526.pdf`,
+which now returns 404: UPSC moved its files to `/uploads/` (the same notice is at
+`https://www.upsc.gov.in/uploads/2026/06/Notif-NDA-II-2026-Engl-200526.pdf`, a PDF on 2026-11-30). Found while checking
+D44's sources. A one-line change in a guide committed earlier (not yet pushed): waits for a 360 and a yes.
+
+### Leads have no clean-up and no export yet (D45)
+
+`/admin/leads` lists them, searchable, each number a `tel:` link. Not built: deleting a lead on request (done by hand
+in the database today, by the number the person gives), a retention period, a CSV export, and marking a lead as
+called. The privacy page promises only the first, on request.
+
+### A flood of leads from many numbers
+
+Each number is held to five a day (0022) and bots that fill the hidden field are dropped, but nothing limits many
+different numbers from one source. If spam appears in `/admin/leads`, add a limit per IP in the action (Vercel's
+`x-forwarded-for`) or a challenge.

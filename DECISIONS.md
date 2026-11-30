@@ -988,3 +988,78 @@ now audits the landing page signed out.
 
 **Revisit if.** Pricing is decided (the landing page says nothing about it), or AI marking ships (the page says a
 mentor marks).
+
+## D44 — CadetPrep beside PYQ Vault: a public eligibility calculator, and written mocks sent there
+
+**Date:** 2026-11-30 · **Status:** Accepted
+
+**Context.** The owner wants the site to be where defence aspirants come, complementing PYQ Vault rather than
+competing with it. PYQ Vault already holds the written papers and mocks for NDA, CDS, AFCAT, CAPF and the Sainik,
+RMS and RIMC entrances, and nothing about the SSB or eligibility. The owner proposed SSB, Mocks, an attempts
+calculator and a blog as tabs, pointed at lwspune.in's NDA attempts calculator as a model, and added Sainik Schools,
+RMS and RIMC to the calculator.
+
+**Decision.**
+
+1. **The split.** PYQ Vault owns the written exam; CadetPrep owns the rest: eligibility, the SSB, and later medical
+   standards and the interview. Visitors' tabs are SSB, Eligibility and *Written mocks ↗*, which leaves for
+   `pyqvault.com/mock` (owner). Our own OIR mocks stay inside the app. A Guides tab waits for a second guide; a
+   blog waits for someone to keep it up.
+2. **`/eligibility`, public, in the browser.** Date of birth, gender, class or degree, Class 12 subjects, degree and
+   marital status in; every sitting left for each entry out, with the reason when there is none. Nothing is sent or
+   stored, so no name or mobile number is asked (lwspune's asks both).
+3. **First batch** (owner): AISSEE Class 6 and 9, RMS CET Class 6 and 9, RIMC; NDA, Army TES, CDS (IMA, INA, AFA, OTA),
+   AFCAT (Flying, Ground Duty). Second batch: TGC, SSC Tech, NCC Special Entry, Navy 10+2 B.Tech.
+4. **Ages are the notices' birth ranges, to the day, copied as printed** (`src/eligibility/entries.ts`). The notices
+   differ at the boundary day, even between one exam's two sittings: NDA (I) 2026 runs 1 Jul 2007 to 1 Jul 2010,
+   CDS (I) 2026 starts its range on the 2nd, AFCAT on the 2nd, TES-57 on the 1st. So a range is never derived from
+   ages; a test checks each copy against the ages printed beside it. lwspune's calculator divides days by 365.25 and
+   is a day out at both ends of every NDA range (checked against both 2026 notices, 2026-11-30).
+5. **A sitting no notice has published is the last notice of its series a year on**, shown as *Expected*, with the
+   exam month only. Each series moves from its own notice (NDA (I) from NDA (I)), which keeps that notice's boundary
+   convention. RIMC's June exam has no notice under the 12½–14 rule yet: it follows the rule the December bulletin
+   states for the January term.
+6. **Schooling is checked on the day applications close**: school years turn on 1 April, college years on 1 July. NDA
+   takes Class 12 appearing; TES Class 12 passed; CDS and AFCAT the final year of a degree. A school student's
+   graduate entries assume a three-year degree straight after Class 12, and say so. Subjects not chosen yet are a
+   note, not a refusal.
+7. **Not checked, and said:** marks, JEE Main, medical and physical standards, home-state quotas, the pilot-licence
+   age relaxation.
+8. **Each written exam links to PYQ Vault**: its mocks where PYQ Vault has them (NDA, CDS, JEE Main for TES, AISSEE,
+   RMS CET Class 9), else its exam page (AFCAT, RMS CET Class 6, RIMC). Every link was checked live (200).
+
+**Consequences.** When a notice comes out (NDA (I) 2027 and CDS (I) 2027 are due in December 2026), move that series'
+anchor to it and re-check the range test. The rules carry the date they were read; the page shows it.
+
+**Revisit if.** A notice changes an entry's shape (RIMC and RMS both raised their ages for 2026), PYQ Vault adds or
+drops mocks for a linked exam, or the owner wants leads from the calculator (it would then have to say what it keeps).
+
+## D45 — The attempts calculator: renamed, and results only after a number, city and consent
+
+**Date:** 2026-11-30 · **Status:** Accepted · **Supersedes** D44 points 1 (the tab's name) and 2 (nothing sent or kept)
+
+**Context.** The owner asked for the tab to be called *Attempts calculator* and for the calculator to ask for a phone
+number and city, then chose: required before results, everything entered kept, CadetPrep as the one who contacts,
+and the address `/attempts-calculator`.
+
+**Decision.**
+
+1. **Name and address.** Tab *Attempts calculator*, page `/attempts-calculator`, title "NDA, CDS and Defence Attempts
+   Calculator", heading "How many attempts do you have?". `/eligibility` was never live, so nothing redirects.
+2. **Required: a mobile number, a city and consent** before results show. The number is an Indian mobile, "a parent's
+   number if you are under 18"; the consent line says the person is 18 or over or a parent or guardian, and agrees to
+   CadetPrep keeping the details and contacting them. Many users are children, which is why the consent is a parent's.
+3. **Kept:** the number, city and everything entered (date of birth, gender, stage, subjects, degree, marital status),
+   the consent's exact wording, and the entries that came out open, worked out by the server, not the browser.
+4. **The database decides** (0022): an Indian mobile, a city of letters, a real date of birth, the form's own choices,
+   at most five leads from one number a day. `submit_lead` is the only way in and **only the service role may call it**
+   (0023): the `saveLead` action calls it after its own checks, so no one can skip them through the public API. A hidden
+   field drops bots. The superadmin alone reads the table (`/admin/leads`).
+5. **The page says so before anyone types:** "We ask for a mobile number and city, and CadetPrep keeps them with your
+   answers to contact you about preparation." `/privacy` says what is kept, why, and how to have it deleted.
+
+**Consequences.** The sittings are still worked out in the browser; the number gates showing them. Leads have no
+retention period or export yet (SUGGESTIONS.md); deletion is on request.
+
+**Revisit if.** Visitors leave at the number (results could show first, the number asked after), spam arrives from many
+numbers, or LWS Pune is to call as well (the consent wording must then name it).
