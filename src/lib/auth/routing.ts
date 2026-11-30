@@ -2,8 +2,10 @@
  * Sign-in routing. Pure, so the proxy, the login action and the tests share
  * one definition of where each role belongs and what a `?next=` may name.
  */
+// Relative, not '@/': scripts run under plain Node load this file (user:create).
+import { INDEXNOW_KEY } from '../indexnow.ts';
 
-export type Role = 'candidate' | 'mentor' | 'org_admin' | 'superadmin';
+export type Role ='candidate' | 'mentor' | 'org_admin' | 'superadmin';
 export const ROLES: readonly Role[] = ['candidate', 'mentor', 'org_admin', 'superadmin'];
 
 export type Area = 'student' | 'staff' | 'admin';
@@ -71,8 +73,8 @@ export const PUBLIC_PAGES: readonly string[] = ['/', '/privacy', '/ssb-interview
 /** The landing page's real route. Visitors with no session see it at `/`; its own path redirects there, so it has one address. */
 export const LANDING = '/welcome';
 
-/** What crawlers fetch besides pages (src/app/robots.ts, sitemap.ts, the share images and icon). */
-const CRAWLER_FILES = ['/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image', '/apple-icon'];
+/** What crawlers fetch besides pages (src/app/robots.ts, sitemap.ts, the share images and icon, IndexNow's key file). */
+const CRAWLER_FILES = ['/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image', '/apple-icon', `/${INDEXNOW_KEY}.txt`];
 
 /**
  * Reachable without a session: the sign-in page, Google's return to it, the public pages (bar `/`, which entryFor

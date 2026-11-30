@@ -1,0 +1,27 @@
+# After each production deploy, tell IndexNow (Bing, and through it ChatGPT search and Copilot) about every public
+# page. Vercel reports its deploys to GitHub as deployments; this runs when one to Production succeeds.
+# No secrets: the IndexNow key is public by design (src/lib/indexnow.ts).
+name: IndexNow
+
+on: deployment_status
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/indexnow.ts
+            src/lib/indexnow.ts
+            src/ui/brand.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --experimental-strip-types scripts/indexnow.ts

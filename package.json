@@ -11,6 +11,7 @@
     "evalset": "node scripts/build-eval-set.mjs",
     "eval": "node --experimental-strip-types scripts/run-eval.ts",
     "consistency": "node --experimental-strip-types scripts/run-consistency.ts",
+    "indexnow": "node --experimental-strip-types scripts/indexnow.ts",
     "blindset": "node scripts/build-blind-set.mjs",
     "watitems": "node scripts/build-wat-items.mjs",
     "dev": "next dev",

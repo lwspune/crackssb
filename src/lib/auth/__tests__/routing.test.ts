@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LANDING, PUBLIC_PAGES, areasFor, entryFor, googleCallbackFailure, googleSignInError, homeFor, isPublicPath, parseCredentials, pathAllowedFor, safeNext, signInError } from '../routing.ts';
 import type { Role } from '../routing.ts';
+import { INDEXNOW_KEY } from '@/lib/indexnow.ts';
 
 /** Sign-in routing: where each role lands, and what a `?next=` may point at. */
 describe('homeFor', () => {
@@ -99,6 +100,11 @@ describe('isPublicPath', () => {
 
   it('lets crawlers read robots.txt, the sitemap and the share images', () => {
     for (const p of ['/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image', '/apple-icon']) expect(isPublicPath(p)).toBe(true);
+  });
+
+  it('lets IndexNow read its key file, and no other .txt', () => {
+    expect(entryFor(`/${INDEXNOW_KEY}.txt`, false)).toEqual({ kind: 'pass' });
+    expect(isPublicPath('/other.txt')).toBe(false);
   });
 
   it('guards everything else', () => {
