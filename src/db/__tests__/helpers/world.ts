@@ -17,6 +17,8 @@ export const FIXTURE_DOMAIN = 'test.crackssb.invalid';
 export const FIXTURE_ORG_PREFIX = 'test-';
 /** Fixture item ids start with this; no seeded item id does (they start with the instrument, e.g. `oir-`). */
 export const FIXTURE_ITEM_PREFIX = 'test-';
+/** Fixture leads' city starts with this (0022): a city has no digits, so a run's tag follows it in letters. */
+export const FIXTURE_LEAD_CITY_PREFIX = 'Testfixture ';
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -154,5 +156,8 @@ export async function leftovers(service: SupabaseClient): Promise<string[]> {
   const { data: tests, error: testsError } = await service.from('tests').select('id').like('id', `${FIXTURE_ITEM_PREFIX}%`);
   if (testsError) throw new Error(`tests: ${testsError.message}`);
   for (const t of tests ?? []) found.push(`test ${t.id}`);
+  const { data: leads, error: leadsError } = await service.from('leads').select('city').like('city', `${FIXTURE_LEAD_CITY_PREFIX}%`);
+  if (leadsError) throw new Error(`leads: ${leadsError.message}`);
+  for (const l of leads ?? []) found.push(`lead ${l.city}`);
   return found;
 }

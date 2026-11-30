@@ -27,6 +27,9 @@ export const ProfileIcon = (p: SVGProps<SVGSVGElement>) => (
 export const PeopleIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.6 3.5 5.2" /></Icon>
 );
+export const PhoneIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></Icon>
+);
 export const BatchIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 4v16" /></Icon>
 );

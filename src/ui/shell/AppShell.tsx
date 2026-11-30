@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { AcademyIcon, BatchIcon, HomeIcon, Mark, OlqIcon, PeopleIcon, PractiseIcon, ProfileIcon, ResultsIcon, ReviewIcon } from '../icons.tsx';
+import { AcademyIcon, BatchIcon, HomeIcon, Mark, OlqIcon, PeopleIcon, PhoneIcon, PractiseIcon, ProfileIcon, ResultsIcon, ReviewIcon } from '../icons.tsx';
 import { signOut } from '@/app/login/actions.ts';
 import { BRAND } from '../brand.ts';
 import type { Area } from '@/lib/auth/routing.ts';
@@ -42,6 +42,7 @@ const NAVS: Readonly<Record<Area, readonly NavItem[]>> = {
   admin: [
     { href: '/admin/academies', label: 'Academies', Icon: AcademyIcon },
     { href: '/admin/candidates', label: 'Candidates', Icon: PeopleIcon },
+    { href: '/admin/leads', label: 'Leads', Icon: PhoneIcon },
   ],
 };
 
