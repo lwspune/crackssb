@@ -578,8 +578,10 @@ waits for a 360 and a yes.
 ### Move each series to its new notice as it comes out
 
 NDA (I) 2027 and CDS (I) 2027 are due in December 2026, TES-58 next May. (AFCAT 01/2027 done 2026-11-30, from
-careerairforce.gov.in.) Each move also updates its age-limit page (D47). Each is a change to one anchor in `src/eligibility/entries.ts`; the range test checks
-the copy, and `ELIGIBILITY_PAGE.reviewed` takes the new date.
+careerairforce.gov.in; NDA (I) and CDS (I) 2027 done 2026-12-03.) Each move also updates its age-limit page (D47).
+**Since D50 a move is data, not code:** `npm run notices -- --json > x.json`, edit the notice and its series' anchor
+(dates, `label_base`, born range, `read_on`), drop a calendar date that is now the anchor's own, then
+`npm run notices:set -- --file x.json` (dry run) and `--apply`. No commit, no deploy.
 
 ### TES January series cites the Army site, not its notice
 
@@ -673,7 +675,8 @@ entry is on exactly one page fails until it does.
 
 UPSC's calendar has them notified 12 May 2027. Move both anchors, check each range against the notice (CDS (I) 2027
 changed its first day from the 2nd to the 1st), and drop the `schedule` entries. The calendar's dates are a plan; the
-notice's win.
+notice's win. Through `npm run notices:set` (D50): `schedule_drop` the five `(II) 2027` rows in the same file, or the
+database refuses the move.
 
 ### The calculator could show a calendar-dated sitting's exact dates
 
@@ -684,4 +687,18 @@ exactly (`datedBy`). True as it stands; the age-limit pages show the exact date.
 
 The January series still follows the TES-52 notice (2024), which started on the 2nd; TES-57 (Oct 2026) starts on the 1st.
 When the next January notice is out, check which convention it prints and move the anchor.
+
+## 2026-12-03 (exam notices in the database — D50)
+
+### An `/admin/notices` form
+
+`npm run notices:set` needs the repo, `.env.local` and a JSON edit. A form for the superadmin (the same checks,
+`checkNoticeFile`, shown on the page; `apply_notice` through a server action that asks the database for the role first)
+would let a notice go in from a phone. Owner, 2026-12-03: later, the script first.
+
+### `apply_notice` logs a history row for an unchanged series
+
+Its upsert updates every series in the file, so an unchanged one still writes `exam_series_history`. The script sends
+only files with a change, and a full `--json` file re-sent would log all twenty-two. A `WHERE … IS DISTINCT FROM` on the
+upsert fixes it in the next migration if the history gets noisy.
 

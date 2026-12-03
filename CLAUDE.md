@@ -12,7 +12,7 @@ Vercel project and package keep the name crackssb.
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Schema, the 15-OLQ vector, edge-function contracts, the four seam rules, honest-claims policy |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, sprint order, gates, blockers, content lift |
 | [`UI.md`](./UI.md) | Roles (4 in schema, 3 experiences), the **seven runner modes** and their contracts, timing rules, per-role IA, build order |
-| [`DECISIONS.md`](./DECISIONS.md) | **D1–D49.** The long-form *why* trail. Append only; supersede rather than edit |
+| [`DECISIONS.md`](./DECISIONS.md) | **D1–D50.** The long-form *why* trail. Append only; supersede rather than edit |
 
 Read `DECISIONS.md` before changing anything in `src/scoring/` — most of what
 looks arbitrary there is a recorded decision with evidence behind it.
@@ -33,8 +33,8 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2925 tests passing · npm test        lint clean · npm run lint        npm run build green
-250 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
+2945 tests passing · npm test        lint clean · npm run lint        npm run build green
+258 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
 **Type-checking is new.** `npm run typecheck` checks everything and currently
@@ -119,9 +119,12 @@ sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Goo
 **Attempts calculator, and the PYQ Vault split (D44, D45, D46).** PYQ Vault owns the written exam; this site the rest.
 Visitors' tabs: SSB · Attempts calculator · Exams (the `/age-limit` hub, D48: each exam links its mocks on PYQ Vault). `/attempts-calculator`
 (`src/eligibility/`) gives every sitting left for AISSEE 6/9, RMS CET 6/9, RIMC, NDA, TES, CDS (IMA, INA, AFA, OTA), AFCAT
-(Flying, Ground). Ages are each notice's printed birth range to the day, copied as printed (`entries.ts`, tested against
-the ages beside it); a sitting with no notice yet is the last notice of its series a year on, shown *Expected*. Move an
-anchor when its new notice comes out. Entries are listed by first sitting; an optional exam choice comes first (D46).
+(Flying, Ground). Ages are each notice's printed birth range to the day, copied as printed and checked against the ages
+by the database; a sitting with no notice yet is the last notice of its series a year on, shown *Expected*. **The
+sittings live in the database (D50, 0026)**: notices, each series' anchor, calendar dates; the rules that do not change
+with a notice stay in `entries.ts` (`ENTRY_RULES`). Move an anchor when its new notice comes out with `npm run
+notices:set` (no commit, no deploy: it refreshes the pages through `/api/revalidate/notices`). Unit tests read frozen rows
+(`src/eligibility/__tests__/fixtures/series.json`). Entries are listed by first sitting; an optional exam choice comes first (D46).
 Results need the candidate's name, a mobile number, city and consent first (D45, D46; marital status from Class 11 or
 for an officer exam, never pre-set): `saveLead` checks them
 (`lead.ts`), works out the open entries itself and keeps everything entered through `submit_lead`, which only the service
@@ -217,7 +220,8 @@ src/ui/
   auth/ · staff/ · admin/  LoginForm, ChangePasswordForm · AddPeopleForm (one person by fields | many from Excel), people-rows.ts (the one
                          row check, browser and server), people-sheet.ts (template, upload → rows, logins file), PeopleTable, PersonManage, PasswordField,
                          LoginHandout + login-message.ts (the WhatsApp message, D31) · CreateAcademyForm · GoogleSignIn (D42)
-src/eligibility/         dates.ts (calendar dates as strings, no time zone) · entries.ts (each notice, as printed) · engine.ts (checkEligibility, pure) · page.ts (copy, FAQ, JSON-LD)
+src/eligibility/         dates.ts (calendar dates as strings, no time zone) · entries.ts (ENTRY_RULES: what a notice does not change) · series.ts (DB rows -> entries, D50)
+                         · series-parse.ts (rows checked at the boundary) · notice-file.ts (what notices:set checks) · src/lib/eligibility/series.ts (loadEntries, the exam-notices tag) · engine.ts (checkEligibility, pure) · page.ts (copy, FAQ, JSON-LD)
                          · lead.ts (parseLead, CONSENT_TEXT) — D44, D45 · age-limit.ts (the age-limit pages' views + JSON-LD, D47) · src/app/actions/lead.ts saveLead · src/admin/leads.ts + src/lib/admin/leads.ts (the owner's list)
 src/admin/candidates.ts  the owner's view of candidates with no academy (D42): candidateRows, searchCandidates — pure
 src/lib/
@@ -253,6 +257,7 @@ supabase/migrations/     0001 tenancy+clock · 0002 FK indexes · 0003 people cr
                          · 0020 Google sign-up: profiles.joined_via, the before-user-created hook, a Google user's profile by trigger · 0021 that trigger on update too (D42)
                          · 0022 leads + submit_lead · 0023 submit_lead for the service role only (D45)
                          · 0024 leads.name, exam_interest, marital nullable, a submit_lead with them beside the old · 0025 the old one dropped (D46)
+                         · 0026 exam_notices, exam_series, exam_schedule + history, apply_notice (service role only), the checks as constraints (D50)
 corpus/                  candidate data — records/ is GITIGNORED
 content/                 stimulus material — WAT deck, item bank, TAT pictures + sets (tat/), the graded batch's TAT slides (tat-images/), OIR transcriptions (oir/) + oir-items.json
 scripts/                 build + measurement entry points
@@ -261,14 +266,16 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2925 tests (never touches the database)
-npm run test:db       # 250 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
+npm test              # 2945 tests (never touches the database)
+npm run test:db       # 258 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000
 npm run build         # production build (type-checks app code)
 npm run lint
 npm run typecheck     # everything, tests included — 4 known errors, see SUGGESTIONS.md
 npm run indexnow      # the live sitemap -> IndexNow (Bing etc.); CI runs it after each Production deploy
+npm run notices       # the live sittings; -- --json writes them as a notice file to edit (D50)
+npm run notices:set -- --file x.json   # DRY RUN: checks it, lists changes. --apply writes (apply_notice) and refreshes the pages
 npm run audit:mobile  # live build at 320/360/390px + keyboard-up runner; exits 1 on a finding. Needs a CDP browser and test logins in AUDIT_CANDIDATE_* / AUDIT_STAFF_* (script header)
 npm run measure       # what share of assessor marks each layer reproduces
 npm run consistency   # Layer 4 over the corpus
@@ -373,4 +380,5 @@ is the gate, and it was checked by loosening a policy and watching exactly its t
 `record_guardian_consent`, `set_person_role`, `set_person_active`, `start_test`, `test_result`, `my_test_attempts`, `start_ppdt`,
 `begin_sheet_upload`, `begin_narration`, `submit_for_review`, `review_attempt`, `start_tat`, `review_tat`, `start_srt`, `review_srt`, `review_sdt`, `review_wat` are SECURITY DEFINER and callable by signed-in users —
 by design: they are the only write paths and check ownership, timing, consent and role
-themselves. Anything else the advisors raise is a finding.
+themselves. Also accepted: `exam_series_history` and `item_keys` have RLS on and no policy (only the service role reads
+them). Anything else the advisors raise is a finding.

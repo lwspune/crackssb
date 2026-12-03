@@ -1169,3 +1169,42 @@ for the anchor's own sitting).
 
 **Revisit if.** Search shows people want a closed sitting gone sooner, or a dedicated exam-date page outranks these.
 
+## D50 — Exam notices live in the database; a new notice is a data change, not a deploy
+
+**Date:** 2026-12-03 · **Status:** Accepted · **Amends** D44 (where the sittings live), D47 and D49 (how a notice moves)
+
+**Context.** Every new notice (NDA, CDS, AFCAT, TES, NTA's schools: about ten a year) was an edit to
+`src/eligibility/entries.ts`, a commit and a deploy, and the age-limit pages waited for it. The owner asked for it to work
+like PYQ Vault, where content changes without a push. Considered: (a) a JSON file read at build time, which still needs a
+deploy; (b) the database, the site already reads; (c) a CMS, a new dependency for twenty-two rows.
+
+**Decision.**
+
+1. **The database holds what a notice changes** (0026): `exam_notices` (title, date, official URL), `exam_series` (each
+   recurring sitting's anchor: dates, label template, ages, birth range as printed, `read_on`) and `exam_schedule` (dates
+   an official calendar gives before the notice). What does not change with a notice stays in code (`ENTRY_RULES`:
+   education, subjects, who may apply, the PYQ Vault link). `buildEntries` joins the two and refuses a row for an entry
+   the code lacks, or an entry with no row.
+2. **The rules the unit tests checked are constraints**: dates in order, the birth range equal to the ages counted back
+   from `age_on` (the oldest end may be a day later), a calendar date only for one of the next three sittings, and a moved
+   anchor must drop the calendar date that is now its own. Anyone may read; only the service role writes, through
+   `apply_notice`, in one transaction. Every replaced row is kept in `exam_series_history`.
+3. **`npm run notices:set -- --file x.json`** checks a file in the database's own shape (`notice-file.ts`: every mistake
+   named, the changes listed old to new) and writes nothing; `--apply` writes, reads back and calls
+   `/api/revalidate/notices` with `NOTICES_REVALIDATE_SECRET`, which expires the `exam-notices` fetch tag, so the pages
+   show the change on their next visit. `npm run notices -- --json` gives today's rows to start from.
+4. **The pages stay static**, read with a cookie-free client and rebuilt daily as before. The calculator receives the
+   rows (functions do not serialise) and builds the entries in the browser; the lead action loads its own copy.
+5. **Unit tests use frozen rows** (`src/eligibility/__tests__/fixtures/series.json`, 2026-12-03), not a snapshot
+   refreshed from the live database: a test that changes with the data checks nothing. The database tests check the
+   live rows build.
+6. **An admin form (`/admin/notices`) is later** (owner, 2026-12-03): the script first.
+
+**Consequences.** The live data and the fixture drift apart as notices come; tests that name today's sittings stay true
+of the fixture. Applied through the Management API: the Supabase MCP refused the migration twice (it asks for a
+confirmation the client never shows), and the owner chose this route. End to end on a local production build: a
+`read_on` moved by `notices:set --apply` showed on the NDA page and the calculator at once, then moved back.
+
+**Revisit if.** Someone other than the owner enters notices (build the form), or the pages need a notice's change
+before the script can be run.
+
