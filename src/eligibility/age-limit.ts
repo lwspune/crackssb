@@ -10,8 +10,8 @@ import { ATTEMPTS_PAGE } from './page.ts';
 /**
  * The age-limit pages: one per exam people search for ("NDA age limit"), each answering in its first line. Every
  * date is the engine's, from the notices in entries.ts, so a page cannot disagree with the attempts calculator, and
- * moving a series to its new notice updates its page. Sittings shown are those whose applications close in the
- * next twelve months; the calculator gives a person all of theirs.
+ * moving a series to its new notice updates its page. Sittings shown are a closed one while its exam is ahead (D49)
+ * and those whose applications close in the next twelve months; the calculator gives a person all of theirs.
  */
 
 export interface AgeLimitExam {
@@ -105,17 +105,33 @@ export interface AgeLimitView {
   readonly reviewed: IsoDate;
 }
 
+const byApplyBy = (a: SittingAhead, b: SittingAhead) => (a.applyBy < b.applyBy ? -1 : a.applyBy > b.applyBy ? 1 : 0);
+
+/**
+ * A closed sitting stays while people still search for it (D49): until its exam, or, with no written exam (TES),
+ * until a later sitting of the entry opens.
+ */
+function stillShown(r: SittingAhead, rows: readonly SittingAhead[], today: IsoDate): boolean {
+  if (!r.closed || r.exam) return true;
+  return !rows.some((x) => x.applyBy > r.applyBy && (x.applyFrom ?? x.applyBy) <= today);
+}
+
 function sectionsFor(page: AgeLimitExam, today: IsoDate): AgeLimitSection[] {
   const until = addMonths(today, CLOSE_WITHIN_MONTHS);
   return page.entries.map(({ id, short }) => {
     const entry = entryById(id);
-    const rows = entry.series.flatMap((s) => sittingsAhead(s, today, until)).sort((a, b) => (a.applyBy < b.applyBy ? -1 : a.applyBy > b.applyBy ? 1 : 0));
+    const all = entry.series.flatMap((s) => sittingsAhead(s, today, until, { closed: true })).sort(byApplyBy);
+    const rows = all.filter((r) => stillShown(r, all, today));
     return { entryId: id, name: entry.name, short, summary: entry.summary, rows, rules: rulesFor(entry, page.who), pyqVault: entry.pyqVault, ssb: entry.ssb };
   });
 }
 
-/** Whether applications are open, due, or not yet notified, for the soonest sitting. */
-function status(first: SittingAhead, today: IsoDate): string {
+/** Whether applications are closed, open, due, or not yet notified, for the soonest sitting; after a closed one, the next. */
+function status(first: SittingAhead, today: IsoDate, next: SittingAhead | undefined): string {
+  if (first.closed) {
+    const after = next ? ` Next: ${next.label}${next.projected ? ', expected' : ''}.` : '';
+    return `Applications closed ${d(first.applyBy)}${first.exam ? `; the exam is on ${d(first.exam)}` : ''}.${after}`;
+  }
   // Says what we know, not that no notice exists: a new one can be out before its series is moved to it.
   if (first.projected) return `Expected: these dates follow ${first.notice.title}, the latest notice read here. Check the new notice before you apply.`;
   if (first.applyFrom && first.applyFrom <= today) return `Applications are open until ${d(first.applyBy)}.`;
@@ -125,12 +141,13 @@ function status(first: SittingAhead, today: IsoDate): string {
 
 function answerFor(sections: readonly AgeLimitSection[], today: IsoDate): string[] {
   const first = sections[0].rows[0];
+  const next = sections[0].rows.find((r) => !r.closed);
   const firsts = sections.map((s) => ({ short: s.short, row: s.rows.find((r) => r.label === first.label) ?? s.rows[0] }));
   if (sections.length === 1) {
-    return [`For ${first.label}, you must be born between ${d(first.born[0])} and ${d(first.born[1])}, both days included: aged ${agesText(first.ages)} on ${d(first.ageOn)}.`, status(first, today)];
+    return [`For ${first.label}, you must be born between ${d(first.born[0])} and ${d(first.born[1])}, both days included: aged ${agesText(first.ages)} on ${d(first.ageOn)}.`, status(first, today, next)];
   }
   const parts = groupBy(firsts, (f) => f.row.born.join()).map((g) => `${and(g.map((f) => f.short))}, born ${d(g[0].row.born[0])} to ${d(g[0].row.born[1])}`);
-  return [`For ${first.label}: ${parts.join('; ')}. Both days included.`, status(first, today)];
+  return [`For ${first.label}: ${parts.join('; ')}. Both days included.`, status(first, today, next)];
 }
 
 function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLimitView['faq'] {
@@ -162,7 +179,8 @@ export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
   const sections = sectionsFor(page, today);
   const first = sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
   const ordered = [...sections].sort((a, b) => (a.rows[0] === first ? -1 : b.rows[0] === first ? 1 : 0));
-  const year = (first.exam ?? first.applyBy).slice(0, 4);
+  // The year people search by: the exam's, or the course's where there is none (TES).
+  const year = (first.exam ?? first.starts).slice(0, 4);
   const answer = answerFor(ordered, today);
   const notices = [...new Map(sections.flatMap((s) => s.rows.map((r) => [r.notice.title, r.notice] as const))).values()];
   return {
@@ -215,7 +233,8 @@ export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; rea
     const v = ageLimitView(page.slug, today);
     const groups = groupBy(v.sections, (s) => agesText(s.rows[0].ages));
     const ages = groups.length === 1 ? agesText(v.sections[0].rows[0].ages) : groups.map((g) => `${agesText(g[0].rows[0].ages)} (${g.map((s) => s.short).join(', ')})`).join(', ');
-    const first = v.sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
+    // The next sitting open to apply for: a closed one is the page's, not the hub's.
+    const first = v.sections.map((s) => s.rows.find((r) => !r.closed)!).sort(byApplyBy)[0];
     const practise = [...new Map(v.sections.flatMap((s) => (s.pyqVault ? [[s.pyqVault.path, s.pyqVault] as const] : []))).values()]
       .map((p) => ({ href: `${PYQ_VAULT}${p.path}`, label: p.label }));
     return { exam: page.exam, path: v.path, ages, next: first.label, expected: first.projected, practise };

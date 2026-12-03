@@ -11,8 +11,9 @@ import { Contours } from '@/ui/parts.tsx';
 import { PublicFooter, PublicHeader } from '@/ui/public/PublicChrome.tsx';
 
 /**
- * One exam's age limit: the answer first, then the sittings whose applications close in the next year, each from
- * its notice through the engine (src/eligibility/age-limit.ts). Rebuilt daily so the next sitting moves on by itself.
+ * One exam's age limit: the answer first, then its sittings (a closed one until its exam, those closing in the next
+ * year), each from its notice through the engine (src/eligibility/age-limit.ts, D47, D49). Rebuilt daily so the
+ * sittings move on by themselves.
  */
 
 export const revalidate = 86400;
@@ -94,6 +95,7 @@ export default async function AgeLimitPage({ params }: Props) {
                       <tr key={r.label} className="align-top">
                         <th scope="row" className="px-4 py-3 font-semibold">
                           {r.label}
+                          {r.closed && <span className="mt-1 block w-fit rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">Closed</span>}
                           {r.projected && <span className="mt-1 block w-fit rounded border border-dashed px-1.5 py-0.5 text-xs font-semibold">Expected</span>}
                         </th>
                         <td className="px-4 py-3 tabular-nums">
@@ -112,7 +114,7 @@ export default async function AgeLimitPage({ params }: Props) {
             </Section>
           ))}
           <p className="mt-6 text-sm text-muted-foreground">
-            Both birth dates are included. <span className="font-semibold text-foreground">Expected</span> means the dates follow the latest notice read here; check the new notice before you apply.
+            Both birth dates are included. <span className="font-semibold text-foreground">Closed</span>: applications are over, selection is still ahead. <span className="font-semibold text-foreground">Expected</span>: the dates follow the latest notice read here; check the new notice before you apply.
           </p>
 
           <section data-surface="navy" aria-labelledby="cta-h" className="relative isolate mt-14 overflow-hidden rounded-2xl bg-navy p-6 text-navy-foreground shadow-lift sm:p-8">

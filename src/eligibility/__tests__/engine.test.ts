@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { checkEligibility } from '../engine.ts';
+import { checkEligibility, sittingsAhead } from '../engine.ts';
 import type { Profile } from '../engine.ts';
+import { ENTRIES } from '../entries.ts';
 
 /**
  * Which entries a person can sit, and how many times (D44). Ages are checked by the birth dates each notice prints,
@@ -203,5 +204,28 @@ describe('the result', () => {
     const all = checkEligibility({ ...base, dob: '1990-01-01' }, '2026-11-30');
     expect(all.map((r) => r.entry.id)[0]).toBe('aissee-6');
     expect(all.every((r) => r.sittings.length === 0 && r.reason)).toBe(true);
+  });
+});
+
+describe('sittingsAhead', () => {
+  const series = (entry: string, id: string) => ENTRIES.find((e) => e.id === entry)!.series.find((x) => x.id === id)!;
+
+  it('starts from sittings still open to apply, every one marked not closed', () => {
+    const rows = sittingsAhead(series('aissee-6', 'aissee'), '2026-12-03');
+    expect(rows[0].label).toBe('AISSEE 2028');
+    expect(rows.every((r) => !r.closed)).toBe(true);
+  });
+
+  it('asked for closed ones too, keeps a sitting whose applications have closed until its exam, marked closed', () => {
+    const aissee = series('aissee-6', 'aissee');
+    expect(sittingsAhead(aissee, '2026-12-03', undefined, { closed: true }).slice(0, 2).map((r) => [r.label, r.closed])).toEqual([['AISSEE 2027', true], ['AISSEE 2028', false]]);
+    expect(sittingsAhead(aissee, '2027-01-25', undefined, { closed: true })[0].label).toBe('AISSEE 2027');
+    expect(sittingsAhead(aissee, '2027-01-26', undefined, { closed: true })[0].label).toBe('AISSEE 2028');
+  });
+
+  it('keeps a closed sitting with no written exam until its course starts', () => {
+    const tes = series('tes', 'tes-jul');
+    expect(sittingsAhead(tes, '2026-12-03', undefined, { closed: true })[0]).toMatchObject({ label: 'TES-57', closed: true });
+    expect(sittingsAhead(tes, '2027-07-02', undefined, { closed: true })[0].label).toBe('TES-59');
   });
 });

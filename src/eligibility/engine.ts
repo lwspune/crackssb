@@ -55,18 +55,26 @@ export const HORIZON_YEARS = 15;
 const PCM = 'Physics, Chemistry and Maths in Class 12';
 const PM = 'Physics and Maths in Class 12';
 
-/** A sitting with its age rule: the birth range, and the ages the notice prints beside it, counted on `ageOn`. */
-export type SittingAhead = SittingResult & { readonly born: readonly [IsoDate, IsoDate]; readonly ages: readonly [number, number]; readonly ageOn: IsoDate };
+/**
+ * A sitting with its age rule: the birth range, and the ages the notice prints beside it, counted on `ageOn`.
+ * `closed`: applications have closed, its exam (or, with none, its course) is still ahead.
+ */
+export type SittingAhead = SittingResult & { readonly born: readonly [IsoDate, IsoDate]; readonly ages: readonly [number, number]; readonly ageOn: IsoDate; readonly closed: boolean };
 
-/** Every sitting of a series whose applications close between today and `until` (the horizon unless given). */
-export function sittingsAhead(series: Series, today: IsoDate, until: IsoDate = addMonths(today, HORIZON_YEARS * 12)): SittingAhead[] {
+/**
+ * Every sitting of a series whose applications close between today and `until` (the horizon unless given). With
+ * `closed`, also those whose applications have closed while the exam, or the course where there is none, is ahead:
+ * the age-limit pages keep a sitting people still search for (D49); the calculator lists only what can be applied for.
+ */
+export function sittingsAhead(series: Series, today: IsoDate, until: IsoDate = addMonths(today, HORIZON_YEARS * 12), opts: { readonly closed?: boolean } = {}): SittingAhead[] {
   const out: SittingAhead[] = [];
   const a = series.anchor;
   for (let k = 0; ; k++) {
     const move = (d: IsoDate) => addMonths(d, 12 * k);
     const applyBy = move(a.applyBy);
     if (applyBy > until) break;
-    if (applyBy < today) continue;
+    const closed = applyBy < today;
+    if (closed && !(opts.closed && move(a.exam ?? a.starts) >= today)) continue;
     out.push({
       label: series.label(k),
       ...(a.applyFrom ? { applyFrom: move(a.applyFrom) } : {}),
@@ -78,6 +86,7 @@ export function sittingsAhead(series: Series, today: IsoDate, until: IsoDate = a
       born: [move(a.born[0]), move(a.born[1])],
       ages: a.ages,
       ageOn: move(a.ageOn),
+      closed,
     });
   }
   return out;

@@ -22,11 +22,14 @@ describe('AGE_LIMIT_EXAMS', () => {
     for (const v of views) expect(PUBLIC_PAGES).toContain(v.path);
   });
 
-  it('shows at least one sitting for every entry, all closing in the next twelve months, soonest first', () => {
+  it('shows at least one sitting for every entry: closed ones whose exam is ahead, then those closing in the next twelve months, soonest first', () => {
     for (const v of views) {
       for (const s of v.sections) {
         expect(s.rows.length).toBeGreaterThan(0);
-        for (const r of s.rows) expect(r.applyBy >= TODAY && r.applyBy <= '2027-11-30').toBe(true);
+        for (const r of s.rows) {
+          if (r.closed) expect(r.applyBy < TODAY && (r.exam ?? r.starts) >= TODAY, r.label).toBe(true);
+          else expect(r.applyBy >= TODAY && r.applyBy <= '2027-11-30', r.label).toBe(true);
+        }
         expect(s.rows.map((r) => r.applyBy)).toEqual([...s.rows.map((r) => r.applyBy)].sort());
       }
     }
@@ -80,7 +83,8 @@ describe('ageLimitView', () => {
         // A school entry needs the right class on the day applications close; an officer entry, a graduate.
         const who = (dob: string) => (entry.group === 'school' ? schoolchild(dob, entry.education.kind === 'class' ? entry.education.atLeast : 12) : anyone(dob, entry.menOnly ? 'male' : 'female'));
         const labels = (dob: string) => checkEligibility(who(dob), TODAY).find((r) => r.entry.id === id)!.sittings.map((x) => x.label);
-        for (const r of s.rows) {
+        // A closed sitting is past the calculator, which lists only what can still be applied for.
+        for (const r of s.rows.filter((x) => !x.closed)) {
           expect(labels(r.born[0]), `${r.label} ${id} first day`).toContain(r.label);
           expect(labels(r.born[1]), `${r.label} ${id} last day`).toContain(r.label);
           expect(labels(addDays(r.born[0], -1)), `${r.label} ${id} day before`).not.toContain(r.label);
@@ -117,6 +121,42 @@ describe('ageLimitView', () => {
 
   it('refuses a page that does not exist', () => {
     expect(() => view('navy')).toThrow(/navy/);
+  });
+});
+
+describe('a sitting whose applications have closed (D49)', () => {
+  const DEC3 = '2026-12-03';
+
+  it('stays on its page until its exam, named in the title and answered first, with the next sitting after it', () => {
+    const v = ageLimitView('sainik-school', DEC3);
+    expect(v.title).toBe('Sainik School Age Limit 2027');
+    expect(v.sections[0].rows.slice(0, 2).map((r) => [r.label, r.closed, r.projected])).toEqual([['AISSEE 2027', true, false], ['AISSEE 2028', false, true]]);
+    expect(v.answer).toEqual([
+      'For AISSEE 2027: Class 6, born 1 Apr 2015 to 31 Mar 2017; Class 9, born 1 Apr 2012 to 31 Mar 2014. Both days included.',
+      'Applications closed 2 Dec 2026; the exam is on 25 Jan 2027. Next: AISSEE 2028, expected.',
+    ]);
+  });
+
+  it('leaves the day after its exam', () => {
+    const v = ageLimitView('sainik-school', '2027-01-26');
+    expect(v.sections[0].rows[0].label).toBe('AISSEE 2028');
+    expect(v.title).toBe('Sainik School Age Limit 2028');
+  });
+
+  it('with no written exam, stays until the next sitting opens: TES-57 until TES-58 does', () => {
+    const v = ageLimitView('army-tes', DEC3);
+    expect(v.title).toBe('Army TES Age Limit 2027');
+    expect(v.sections[0].rows.map((r) => r.label)).toEqual(['TES-57', 'TES-58', 'TES-59']);
+    expect(v.sections[0].rows[0].closed).toBe(true);
+    expect(v.answer[1]).toBe('Applications closed 12 Nov 2026. Next: TES-58, expected.');
+    expect(ageLimitView('army-tes', '2027-05-12').sections[0].rows[0].label).toBe('TES-57');
+    expect(ageLimitView('army-tes', '2027-05-13').sections[0].rows[0].label).toBe('TES-58');
+  });
+
+  it('is not the hub’s next sitting: that is the next one open to apply', () => {
+    const row = (slug: string) => hubView(DEC3).rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === slug)];
+    expect(row('sainik-school')).toMatchObject({ next: 'AISSEE 2028', expected: true });
+    expect(row('army-tes')).toMatchObject({ next: 'TES-58', expected: true });
   });
 });
 
