@@ -12,7 +12,7 @@ Vercel project and package keep the name crackssb.
 | [`ARCHITECTURE.md`](./ARCHITECTURE.md) | Schema, the 15-OLQ vector, edge-function contracts, the four seam rules, honest-claims policy |
 | [`ROADMAP.md`](./ROADMAP.md) | Phases, sprint order, gates, blockers, content lift |
 | [`UI.md`](./UI.md) | Roles (4 in schema, 3 experiences), the **seven runner modes** and their contracts, timing rules, per-role IA, build order |
-| [`DECISIONS.md`](./DECISIONS.md) | **D1–D48.** The long-form *why* trail. Append only; supersede rather than edit |
+| [`DECISIONS.md`](./DECISIONS.md) | **D1–D49.** The long-form *why* trail. Append only; supersede rather than edit |
 
 Read `DECISIONS.md` before changing anything in `src/scoring/` — most of what
 looks arbitrary there is a recorded decision with evidence behind it.
@@ -33,7 +33,7 @@ the psych-scoring engine, built early because hand-graded dossiers arrived
 early (D3's revisit trigger), and the headless runner engine (D18).
 
 ```
-2902 tests passing · npm test        lint clean · npm run lint        npm run build green
+2925 tests passing · npm test        lint clean · npm run lint        npm run build green
 250 database tests passing · npm run test:db        mobile audit clean · npm run audit:mobile
 ```
 
@@ -110,7 +110,9 @@ from the runner's config, standards from `thresholds.ts`; OIR gets no numbers, o
 **Age limits (D47):** `/age-limit` and one page per exam (`/age-limit/nda`, `cds`, `afcat`, `army-tes`, `sainik-school`, `rms`,
 `rimc`; `src/eligibility/age-limit.ts`): the answer first, the sittings closing in the next year, every date the engine's
 (tested equal to the calculator at both ends of every range), rebuilt daily. *Expected* names the notice it follows, never "no
-notice yet". **IndexNow (D47):** after each Production deploy `.github/workflows/indexnow.yml` runs `npm run indexnow`, which
+notice yet". **D49:** a closed sitting stays until its exam (TES: until the next opens), each series shows one sitting past the
+year, a *Dates* column and "… and Exam Dates" titles; a series' `schedule` holds dates an official calendar published before
+the notice (UPSC 2027 for the (II) sittings: drop it when the notice comes). `/age-limit/cds-vs-afcat` compares the two. **IndexNow (D47):** after each Production deploy `.github/workflows/indexnow.yml` runs `npm run indexnow`, which
 sends the live sitemap (key file `public/<key>.txt`, `src/lib/indexnow.ts`). Google Search Console is set up; Bing Webmaster Tools too, in the PYQ Vault account, verified by the
 `msvalidate.01` meta tag (`SITE_VERIFICATION` in `src/lib/site.ts`: removing it unverifies the site).
 
@@ -259,7 +261,7 @@ scripts/                 build + measurement entry points
 ## Commands
 
 ```bash
-npm test              # 2902 tests (never touches the database)
+npm test              # 2925 tests (never touches the database)
 npm run test:db       # 250 tests against the live project: access rules, server clock, logins, who-creates-whom, the runner's store, sheet photos, narration, review — fixtures cleaned up
 npm run user:create -- --email … --name … [--dob YYYY-MM-DD] [--role mentor --org slug] [--guardian-consent]
 npm run dev           # the app at localhost:3000

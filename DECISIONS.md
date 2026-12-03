@@ -1136,3 +1136,36 @@ in search (owner chose to fold it in; the branch `feat/defence-exams` keeps that
 
 **Revisit if.** A second hub is wanted for something the age-limit pages do not hold (paper patterns, syllabus): it
 should then link to these pages, not repeat them.
+
+## D49 — Age-limit pages keep a closed sitting, look a year further, show exam dates; CDS vs AFCAT
+
+**Date:** 2026-12-03 · **Status:** Accepted · **Amends** D47 points 1 and 3
+
+**Context.** Search Console showed the searches the age-limit pages half-answered: *sainik school entrance exam 2027
+age limit* (AISSEE 2027 closed on 2 Dec, so the page had moved to 2028 while its exam is 25 Jan), *cds 1 2028 age limit
+date of birth* (past the twelve-month window), *2028 nda exam date*, *cds 1 2027 exam date age limit* (exam dates known,
+not shown), *age limit for cds and afcat* (only the hub). The owner asked whether blog pages covered them; the answer
+was to extend the engine-backed pages instead, so every date stays a notice's. The same day UPSC's NDA (I) and CDS (I)
+2027 notices came out (2 Dec): applications close 22 Dec, not the 30th projected, and CDS (I) 2027 starts every range on
+the 1st where the 2026 notice used the 2nd. Their series moved to them.
+
+**Decision.**
+
+1. **A closed sitting stays on its page until its exam** (`sittingsAhead(…, { closed: true })`, the pages only; the
+   calculator lists what can still be applied for). With no written exam (TES) it stays until the entry's next sitting
+   opens. The answer leads with it, says applications closed and names the next; the title takes the exam's year (the
+   course's for TES); the hub's *next sitting* is the next one open.
+2. **Each series adds its next sitting past the twelve months**, expected.
+3. **Exam dates**: one *Dates* column (apply by, exam) per sitting, a *When is the exam?* FAQ, titles "… and Exam Dates"
+   where there is a written exam. A series may carry dates an **official calendar** publishes before the notice
+   (`schedule`, by label: UPSC Annual Calendar 2027 for NDA and CDS (II) 2027). They replace the projected dates, in the
+   calculator too, and are cited; the age range stays the notice's a year on, expected. Never the anchor's own sitting.
+4. **`/age-limit/cds-vs-afcat`**: the six academies and branches side by side, from the two pages' views, with an FAQ
+   worked out from the entries (higher limit, pilot age, women).
+
+**Consequences.** A page can lead with a closed sitting for weeks (RMS CET 2026 until its 13 Dec exam, titled 2026). When
+the (II) 2027 notices come out in May 2027, move the anchors and drop the `schedule` entries (a test refuses a schedule
+for the anchor's own sitting).
+
+**Revisit if.** Search shows people want a closed sitting gone sooner, or a dedicated exam-date page outranks these.
+

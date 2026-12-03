@@ -666,3 +666,22 @@ or `202`. A 403 means the key file was not readable; a 422 a page off the host.
 
 The second batch (TGC, SSC Tech, NCC Special Entry, Navy 10+2 B.Tech) each joins a page or gets one; the test that every
 entry is on exactly one page fails until it does.
+
+## 2026-12-03 (age-limit pages — D49)
+
+### Move NDA (II) and CDS (II) to their 2027 notices in May 2027
+
+UPSC's calendar has them notified 12 May 2027. Move both anchors, check each range against the notice (CDS (I) 2027
+changed its first day from the 2nd to the 1st), and drop the `schedule` entries. The calendar's dates are a plan; the
+notice's win.
+
+### The calculator could show a calendar-dated sitting's exact dates
+
+`when()` in `AttemptsCalculator.tsx` still says "exam about Sep 2027" for NDA and CDS (II) 2027, which the calendar dates
+exactly (`datedBy`). True as it stands; the age-limit pages show the exact date.
+
+### TES-58's range starts on 2 Jul, TES-57's on 1 Jan
+
+The January series still follows the TES-52 notice (2024), which started on the 2nd; TES-57 (Oct 2026) starts on the 1st.
+When the next January notice is out, check which convention it prints and move the anchor.
+
