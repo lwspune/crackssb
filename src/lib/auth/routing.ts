@@ -71,6 +71,7 @@ export function safeNext(next: string | null, role: Role): string | null {
 export const PUBLIC_PAGES: readonly string[] = [
   '/', '/privacy', '/ssb-interview', '/attempts-calculator',
   '/age-limit', '/age-limit/nda', '/age-limit/cds', '/age-limit/afcat', '/age-limit/army-tes', '/age-limit/sainik-school', '/age-limit/rms', '/age-limit/rimc',
+  '/age-limit/cds-vs-afcat',
 ];
 
 /** The landing page's real route. Visitors with no session see it at `/`; its own path redirects there, so it has one address. */

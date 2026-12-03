@@ -126,6 +126,11 @@ export default async function AgeLimitPage({ params }: Props) {
           <p className="mt-6 text-sm text-muted-foreground">
             Both birth dates are included. <span className="font-semibold text-foreground">Closed</span>: applications are over, selection is still ahead. <span className="font-semibold text-foreground">Expected</span>: the dates follow the latest notice read here; check the new notice before you apply.
           </p>
+          {v.compare && (
+            <p className="mt-2">
+              <Link href={v.compare.path} className="inline-flex min-h-11 items-center font-semibold text-brand-accent hover:underline">Compare: {v.compare.label}</Link>
+            </p>
+          )}
 
           <section data-surface="navy" aria-labelledby="cta-h" className="relative isolate mt-14 overflow-hidden rounded-2xl bg-navy p-6 text-navy-foreground shadow-lift sm:p-8">
             <Contours className="-right-40 -top-10 -z-10 w-[48rem] text-navy-border" />

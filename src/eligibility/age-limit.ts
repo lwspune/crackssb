@@ -104,7 +104,12 @@ export interface AgeLimitView {
   readonly faq: readonly { readonly q: string; readonly a: string }[];
   readonly notices: readonly Notice[];
   readonly reviewed: IsoDate;
+  /** The CDS vs AFCAT page, on the two pages it compares. */
+  readonly compare?: { readonly path: string; readonly label: string };
 }
+
+/** CDS beside AFCAT, for "age limit for cds and afcat" (D49). Its rows are the two pages' own. */
+export const COMPARE = { path: agePath('cds-vs-afcat'), slugs: ['cds', 'afcat'], label: 'CDS vs AFCAT age limits', crumb: 'CDS vs AFCAT' } as const;
 
 const byApplyBy = (a: SittingAhead, b: SittingAhead) => (a.applyBy < b.applyBy ? -1 : a.applyBy > b.applyBy ? 1 : 0);
 
@@ -226,11 +231,94 @@ export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
     faq: faqFor(page, ordered),
     notices,
     reviewed: ATTEMPTS_PAGE.reviewed,
+    ...((COMPARE.slugs as readonly string[]).includes(slug) ? { compare: { path: COMPARE.path, label: COMPARE.label } } : {}),
   };
 }
 
+export interface CompareRow {
+  readonly exam: string;
+  readonly entryId: string;
+  /** The academy or branch, as its page names it. */
+  readonly name: string;
+  readonly ages: string;
+  readonly who: 'Men only' | 'Men and women';
+  /** The next sitting open to apply for. */
+  readonly sitting: SittingAhead;
+  /** Its exam's own page. */
+  readonly path: string;
+}
+
+export interface CompareView {
+  readonly path: string;
+  readonly title: string;
+  readonly description: string;
+  readonly answer: readonly string[];
+  readonly rows: readonly CompareRow[];
+  readonly faq: readonly { readonly q: string; readonly a: string }[];
+  readonly notices: readonly Notice[];
+  readonly reviewed: IsoDate;
+}
+
+/** Every row of one exam, grouped by equal ranges: "19 to 24 for IMA and INA, 20 to 24 for AFA". */
+function rangesOf(rows: readonly CompareRow[]): string {
+  return groupBy(rows, (r) => r.ages).map((g) => `${g[0].ages} for ${and(g.map((r) => r.name))}`).join(', ');
+}
+
+function compareFaq(rows: readonly CompareRow[], exams: readonly string[]): CompareView['faq'] {
+  const upper = (r: CompareRow) => r.sitting.ages[1];
+  const top = [...rows].sort((a, b) => upper(b) - upper(a))[0];
+  const other = [...rows].filter((r) => r.exam !== top.exam).sort((a, b) => upper(b) - upper(a))[0];
+  const pilots = [rows.find((r) => r.entryId === 'cds-afa')!, rows.find((r) => r.entryId === 'afcat-flying')!];
+  const pilotAges = groupBy(pilots, (r) => r.ages).map((g) => `Through ${g.map((r) => `${r.exam} (${r.name})`).join(' or ')}: ${g[0].ages}`).join('. ');
+  const cpl = entryById('cds-afa').notes.filter((n) => entryById('afcat-flying').notes.includes(n)).map((n) => `; ${n.charAt(0).toLowerCase()}${n.slice(1)}`).join('');
+  const nda = ENTRIES.find((e) => e.id === 'nda')!.series[0].anchor.ages;
+  const women = exams.map((exam) => {
+    const mine = rows.filter((r) => r.exam === exam);
+    const open = mine.filter((r) => r.who === 'Men and women').map((r) => r.name);
+    const closed = mine.filter((r) => r.who === 'Men only').map((r) => r.name);
+    if (open.length === 0) return `${exam}: men only.`;
+    return closed.length === 0 ? `${exam}: ${and(open)}.` : `${exam}: ${and(open)} only; ${and(closed)} take men only.`;
+  });
+  return [
+    { q: `Which has the higher age limit, ${and(exams).replace(' and ', ' or ')}?`, a: `${top.exam} ${top.name}, up to ${age(upper(top))}. On ${other.exam}, ${other.name} goes up to ${age(upper(other))}.` },
+    { q: 'What is the age limit to become an Air Force pilot?', a: `${pilotAges}${cpl} Through NDA’s Air Force wing: ${agesText(nda)}.` },
+    { q: `Can women apply for ${and(exams)}?`, a: women.join(' ') },
+  ];
+}
+
+export function compareView(today: IsoDate): CompareView {
+  const pages = COMPARE.slugs.map((slug) => ageLimitView(slug, today));
+  const rows: CompareRow[] = pages.flatMap((p) =>
+    p.sections.map((s) => {
+      const sitting = s.rows.find((r) => !r.closed)!;
+      return { exam: p.exam, entryId: s.entryId, name: s.short, ages: agesText(sitting.ages), who: entryById(s.entryId).menOnly ? 'Men only' : 'Men and women', sitting, path: p.path } as const;
+    }),
+  );
+  const exams = pages.map((p) => p.exam);
+  const first = rows.map((r) => r.sitting).sort(byApplyBy)[0];
+  const cited = rows.flatMap((r) => [r.sitting.notice, ...(r.sitting.datedBy ? [r.sitting.datedBy] : [])]);
+  return {
+    path: COMPARE.path,
+    title: `${exams.join(' vs ')} Age Limit ${(first.exam ?? first.starts).slice(0, 4)}`,
+    description: `${exams.join(' vs ')} age limit: ${and(rows.filter((r) => r.exam === exams[0]).map((r) => r.name))} beside ${exams[1]} ${and(rows.filter((r) => r.exam === exams[1]).map((r) => r.name))}, by date of birth, from the notices.`,
+    answer: [
+      exams.map((exam) => `${exam}: ${rangesOf(rows.filter((r) => r.exam === exam))}.`).join(' '),
+      'Ages are counted on the day the course starts. Below, the birth dates for the next sitting of each, to the day.',
+    ],
+    rows,
+    faq: compareFaq(rows, exams),
+    notices: [...new Map(cited.map((n) => [n.title, n] as const)).values()],
+    reviewed: ATTEMPTS_PAGE.reviewed,
+  };
+}
+
+/** The CDS vs AFCAT page as an article with its FAQ, breadcrumbed through the hub. */
+export function compareJsonLd(v: CompareView) {
+  return ageLimitJsonLd({ ...v, exam: COMPARE.crumb });
+}
+
 /** Article, FAQ and breadcrumbs. The FAQ is the page's own list, so the two cannot drift. */
-export function ageLimitJsonLd(v: AgeLimitView) {
+export function ageLimitJsonLd(v: Pick<AgeLimitView, 'path' | 'title' | 'description' | 'reviewed' | 'faq' | 'exam'>) {
   const url = `${SITE_URL}${v.path}`;
   const org = { '@id': `${SITE_URL}/#org` };
   return {

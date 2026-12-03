@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PUBLIC_PAGES } from '@/lib/auth/routing.ts';
 import { SITE_URL } from '@/lib/site.ts';
-import { AGE_LIMIT_EXAMS, AGE_LIMIT_HUB, ageLimitJsonLd, ageLimitView, hubJsonLd, hubView } from '../age-limit.ts';
+import { AGE_LIMIT_EXAMS, AGE_LIMIT_HUB, COMPARE, ageLimitJsonLd, ageLimitView, compareJsonLd, compareView, hubJsonLd, hubView } from '../age-limit.ts';
 import { addDays } from '../dates.ts';
 import { checkEligibility } from '../engine.ts';
 import type { Profile } from '../engine.ts';
@@ -237,5 +237,64 @@ describe('hubView', () => {
     const graph = hubJsonLd(hub)['@graph'];
     const list = graph.find((n) => n['@type'] === 'ItemList') as { itemListElement: { url: string }[] };
     expect(list.itemListElement.map((i) => i.url)).toEqual(hub.rows.map((r) => `${SITE_URL}${r.path}`));
+  });
+});
+
+describe('compareView: CDS vs AFCAT (D49)', () => {
+  const v = compareView(TODAY);
+
+  it('is a public page under the hub, linked from the hub and from both exams’ pages', () => {
+    expect(COMPARE.path).toBe('/age-limit/cds-vs-afcat');
+    expect(PUBLIC_PAGES).toContain(COMPARE.path);
+    expect(view('cds').compare).toEqual({ path: COMPARE.path, label: 'CDS vs AFCAT age limits' });
+    expect(view('afcat').compare).toEqual({ path: COMPARE.path, label: 'CDS vs AFCAT age limits' });
+    expect(view('nda').compare).toBeUndefined();
+    expect(v.title).toBe('CDS vs AFCAT Age Limit 2027');
+    expect(v.description.length).toBeLessThanOrEqual(160);
+  });
+
+  it('has one row per academy and branch, each the next sitting open to apply for, from the same views as their pages', () => {
+    expect(v.rows.map((r) => [r.exam, r.name, r.ages, r.who])).toEqual([
+      ['CDS', 'IMA', '19 to 24', 'Men only'],
+      ['CDS', 'INA', '19 to 24', 'Men only'],
+      ['CDS', 'AFA', '20 to 24', 'Men only'],
+      ['CDS', 'OTA', '19 to 25', 'Men and women'],
+      ['AFCAT', 'Flying', '20 to 24', 'Men and women'],
+      ['AFCAT', 'Ground Duty', '20 to 26', 'Men and women'],
+    ]);
+    const cds = view('cds').sections;
+    expect(v.rows[0].sitting).toEqual(cds[0].rows.find((r) => !r.closed));
+    expect(v.rows[4].sitting.label).toBe('AFCAT 01/2027');
+    expect(v.rows[0].path).toBe('/age-limit/cds');
+    expect(v.rows[5].path).toBe('/age-limit/afcat');
+  });
+
+  it('answers first, by exam, grouping equal ranges', () => {
+    expect(v.answer[0]).toBe('CDS: 19 to 24 for IMA and INA, 20 to 24 for AFA, 19 to 25 for OTA. AFCAT: 20 to 24 for Flying, 20 to 26 for Ground Duty.');
+  });
+
+  it('answers the questions people ask, from the entries', () => {
+    expect(v.faq.map((f) => f.q)).toEqual([
+      'Which has the higher age limit, CDS or AFCAT?',
+      'What is the age limit to become an Air Force pilot?',
+      'Can women apply for CDS and AFCAT?',
+    ]);
+    expect(v.faq[0].a).toBe('AFCAT Ground Duty, up to 26. On CDS, OTA goes up to 25.');
+    expect(v.faq[1].a).toBe('Through CDS (AFA) or AFCAT (Flying): 20 to 24; a commercial pilot licence raises the upper age to 26. Through NDA’s Air Force wing: 16½ to 19½.');
+    expect(v.faq[2].a).toBe('CDS: OTA only; IMA, INA and AFA take men only. AFCAT: Flying and Ground Duty.');
+  });
+
+  it('cites every notice its rows use, and makes no claim the honest-claims policy forbids', () => {
+    expect(new Set(v.notices.map((n) => n.title))).toEqual(new Set(v.rows.map((r) => r.sitting.notice.title)));
+    expect(JSON.stringify(v)).not.toMatch(/free|AI|guarantee|assured|100 ?%|sure[- ]shot|no notice/i);
+  });
+
+  it('is an article with its FAQ and breadcrumbs through the hub', () => {
+    const graph = compareJsonLd(v)['@graph'];
+    const node = (type: string) => graph.find((n) => n['@type'] === type) as Record<string, unknown>;
+    expect(node('Article')).toMatchObject({ headline: v.title, mainEntityOfPage: `${SITE_URL}${COMPARE.path}` });
+    expect(node('FAQPage').mainEntity).toEqual(v.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })));
+    const items = node('BreadcrumbList').itemListElement as { item: string }[];
+    expect(items.map((i) => i.item)).toEqual([SITE_URL, `${SITE_URL}/age-limit`, `${SITE_URL}${COMPARE.path}`]);
   });
 });

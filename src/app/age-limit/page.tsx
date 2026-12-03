@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AGE_LIMIT_HUB, hubJsonLd, hubView } from '@/eligibility/age-limit.ts';
+import { AGE_LIMIT_HUB, COMPARE, hubJsonLd, hubView } from '@/eligibility/age-limit.ts';
 import { jsonLd, siteJsonLd } from '@/lib/site.ts';
 import { todayInIndia } from '@/lib/today.ts';
 import { BRAND } from '@/ui/brand.ts';
@@ -81,6 +81,9 @@ export default function AgeLimitHub() {
           </div>
           <p className="mt-4 text-sm text-muted-foreground">
             Ages in years. <span className="font-semibold text-foreground">Expected</span> means the dates follow the latest notice read here.
+          </p>
+          <p className="mt-2">
+            <Link href={COMPARE.path} className="inline-flex min-h-11 items-center font-semibold text-brand-accent hover:underline">Compare: {COMPARE.label}</Link>
           </p>
 
           <section data-surface="navy" aria-labelledby="cta-h" className="relative isolate mt-14 overflow-hidden rounded-2xl bg-navy p-6 text-navy-foreground shadow-lift sm:p-8">

@@ -144,6 +144,7 @@ describe('PUBLIC_PAGES — what the sitemap lists', () => {
     expect(PUBLIC_PAGES).toEqual([
       '/', '/privacy', '/ssb-interview', '/attempts-calculator',
       '/age-limit', '/age-limit/nda', '/age-limit/cds', '/age-limit/afcat', '/age-limit/army-tes', '/age-limit/sainik-school', '/age-limit/rms', '/age-limit/rimc',
+      '/age-limit/cds-vs-afcat',
     ]);
     for (const p of PUBLIC_PAGES) expect(entryFor(p, false).kind).not.toBe('login');
   });
