@@ -107,6 +107,11 @@ describe('isPublicPath', () => {
     expect(isPublicPath('/other.txt')).toBe(false);
   });
 
+  it('lets the notices script reach its refresh address (it checks its own secret), and no other /api path', () => {
+    expect(entryFor('/api/revalidate/notices', false)).toEqual({ kind: 'pass' });
+    for (const p of ['/api', '/api/revalidate', '/api/revalidate/notices/x', '/api/revalidate/other']) expect(isPublicPath(p)).toBe(false);
+  });
+
   it('guards everything else', () => {
     for (const p of ['/', '/practise', '/run/wat', '/staff', '/admin', '/loginx', '/auth', '/auth/callbackx', '/auth/other', '/privacyx', '/privacy/x', '/robots.txtx', '/sitemap.xml/x']) {
       expect(isPublicPath(p)).toBe(false);

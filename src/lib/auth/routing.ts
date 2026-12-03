@@ -80,13 +80,16 @@ export const LANDING = '/welcome';
 /** What crawlers fetch besides pages (src/app/robots.ts, sitemap.ts, the share images and icon, IndexNow's key file). */
 const CRAWLER_FILES = ['/robots.txt', '/sitemap.xml', '/opengraph-image', '/twitter-image', '/apple-icon', `/${INDEXNOW_KEY}.txt`];
 
+/** Endpoints called by our own scripts, not people: each checks its own secret (the notices refresh, D50). */
+const SCRIPT_ENDPOINTS = ['/api/revalidate/notices'];
+
 /**
  * Reachable without a session: the sign-in page, Google's return to it, the public pages (bar `/`, which entryFor
- * gives the landing page), the blank printable sheet (no data on it), and the crawler files.
+ * gives the landing page), the blank printable sheet (no data on it), the crawler files and the script endpoints.
  */
 export function isPublicPath(pathname: string): boolean {
   if (pathname === '/') return false;
-  return pathname === '/login' || pathname === GOOGLE_CALLBACK || PUBLIC_PAGES.includes(pathname) || pathname.startsWith('/sheets/') || CRAWLER_FILES.includes(pathname);
+  return pathname === '/login' || pathname === GOOGLE_CALLBACK || PUBLIC_PAGES.includes(pathname) || pathname.startsWith('/sheets/') || CRAWLER_FILES.includes(pathname) || SCRIPT_ENDPOINTS.includes(pathname);
 }
 
 export type Entry = { kind: 'pass' } | { kind: 'rewrite'; to: string } | { kind: 'redirect'; to: string } | { kind: 'login' };
