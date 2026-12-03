@@ -5,6 +5,7 @@ import { AGE_LIMIT_EXAMS, AGE_LIMIT_HUB, ageLimitJsonLd, ageLimitView, agesText 
 import { dayMonthYear, monthYear } from '@/eligibility/dates.ts';
 import type { SittingAhead } from '@/eligibility/engine.ts';
 import { PYQ_VAULT } from '@/eligibility/entries.ts';
+import { loadEntries } from '@/lib/eligibility/series.ts';
 import { jsonLd, siteJsonLd } from '@/lib/site.ts';
 import { todayInIndia } from '@/lib/today.ts';
 import { BRAND } from '@/ui/brand.ts';
@@ -14,7 +15,7 @@ import { PublicFooter, PublicHeader } from '@/ui/public/PublicChrome.tsx';
 /**
  * One exam's age limit: the answer first, then its sittings (a closed one until its exam, those closing in the next
  * year), each from its notice through the engine (src/eligibility/age-limit.ts, D47, D49). Rebuilt daily so the
- * sittings move on by themselves.
+ * sittings move on by themselves, and at once when a notice is written to the database (D50).
  */
 
 export const revalidate = 86400;
@@ -27,7 +28,7 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ exam: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const v = ageLimitView((await params).exam, todayInIndia());
+  const v = ageLimitView((await params).exam, todayInIndia(), await loadEntries());
   return { title: { absolute: `${v.title} | ${BRAND.name}` }, description: v.description, alternates: { canonical: v.path } };
 }
 
@@ -50,7 +51,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 export default async function AgeLimitPage({ params }: Props) {
   const today = todayInIndia();
-  const v = ageLimitView((await params).exam, today);
+  const v = ageLimitView((await params).exam, today, await loadEntries());
   const single = v.sections.length === 1;
   const vault = [...new Map(v.sections.flatMap((s) => (s.pyqVault ? [[s.pyqVault.path, s.pyqVault] as const] : []))).values()];
 

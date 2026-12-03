@@ -1,6 +1,5 @@
 import { academicYear, addMonths, collegeYear } from './dates.ts';
 import type { IsoDate } from './dates.ts';
-import { ENTRIES } from './entries.ts';
 import type { Entry, Notice, Series } from './entries.ts';
 
 /**
@@ -231,7 +230,7 @@ function forEntry(entry: Entry, p: Profile, today: IsoDate): EntryResult {
   return { entry, sittings, open, reason: null, notes };
 }
 
-/** Every entry, in the order of ENTRIES. */
-export function checkEligibility(p: Profile, today: IsoDate): EntryResult[] {
-  return ENTRIES.map((entry) => forEntry(entry, p, today));
+/** Every entry, in the order given (the database's sittings joined to the code's rules: series.ts). */
+export function checkEligibility(p: Profile, today: IsoDate, entries: readonly Entry[]): EntryResult[] {
+  return entries.map((entry) => forEntry(entry, p, today));
 }

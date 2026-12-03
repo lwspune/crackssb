@@ -3,9 +3,9 @@ import { addMonths, dayMonthYear, monthYear } from './dates.ts';
 import type { IsoDate } from './dates.ts';
 import { educationReason, sittingsAhead, subjectsRule } from './engine.ts';
 import type { SittingAhead } from './engine.ts';
-import { ENTRIES, PYQ_VAULT } from './entries.ts';
+import { PYQ_VAULT } from './entries.ts';
 import type { Entry, Notice } from './entries.ts';
-import { ATTEMPTS_PAGE } from './page.ts';
+import { rulesReadOn } from './series.ts';
 
 /**
  * The age-limit pages: one per exam people search for ("NDA age limit"), each answering in its first line. Every
@@ -63,8 +63,8 @@ function groupBy<T>(items: readonly T[], key: (t: T) => string): T[][] {
   return [...groups.values()];
 }
 
-function entryById(id: string): Entry {
-  const entry = ENTRIES.find((e) => e.id === id);
+function entryById(entries: readonly Entry[], id: string): Entry {
+  const entry = entries.find((e) => e.id === id);
   if (!entry) throw new Error(`no entry ${id}`);
   return entry;
 }
@@ -122,10 +122,10 @@ function stillShown(r: SittingAhead, rows: readonly SittingAhead[], today: IsoDa
   return !rows.some((x) => x.applyBy > r.applyBy && (x.applyFrom ?? x.applyBy) <= today);
 }
 
-function sectionsFor(page: AgeLimitExam, today: IsoDate): AgeLimitSection[] {
+function sectionsFor(page: AgeLimitExam, today: IsoDate, entries: readonly Entry[]): AgeLimitSection[] {
   const until = addMonths(today, CLOSE_WITHIN_MONTHS);
   return page.entries.map(({ id, short }) => {
-    const entry = entryById(id);
+    const entry = entryById(entries, id);
     // Each series' sittings closing within the year, and its next one after (D49): searches run a year ahead.
     const all = entry.series
       .flatMap((s) => {
@@ -183,16 +183,16 @@ function whenFaq(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeL
   return dates.length > 0 ? [{ q: `When is the ${page.exam} exam?`, a: dates.join(' ') }] : [];
 }
 
-function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLimitView['faq'] {
+function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[], entries: readonly Entry[]): AgeLimitView['faq'] {
   const first = sections[0].rows[0];
   const ages =
     sections.length === 1
       ? `${agesText(first.ages)} years`
       : groupBy(sections, (s) => agesText(s.rows[0].ages)).map((g) => `${and(g.map((s) => s.short))}: ${agesText(g[0].rows[0].ages)}`).join('. ');
-  const open = sections.filter((s) => !entryById(s.entryId).menOnly);
-  const closed = sections.filter((s) => entryById(s.entryId).menOnly);
+  const open = sections.filter((s) => !entryById(entries, s.entryId).menOnly);
+  const closed = sections.filter((s) => entryById(entries, s.entryId).menOnly);
   const notes = sections.flatMap((s) => {
-    const note = entryById(s.entryId).girlsNote;
+    const note = entryById(entries, s.entryId).girlsNote;
     return note ? [sections.length > 1 ? `${s.short}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` : note] : [];
   });
   const yes = closed.length === 0 ? 'Yes.' : open.length === 0 ? `No. ${page.exam} takes men only.` : `Yes, for ${and(open.map((s) => s.short))}. ${and(closed.map((s) => s.short))} take men only.`;
@@ -207,10 +207,10 @@ function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLi
   ];
 }
 
-export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
+export function ageLimitView(slug: string, today: IsoDate, entries: readonly Entry[]): AgeLimitView {
   const page = AGE_LIMIT_EXAMS.find((p) => p.slug === slug);
   if (!page) throw new Error(`no age-limit page ${slug}`);
-  const sections = sectionsFor(page, today);
+  const sections = sectionsFor(page, today, entries);
   const first = sections.map((s) => s.rows[0]).sort((a, b) => (a.applyBy < b.applyBy ? -1 : 1))[0];
   const ordered = [...sections].sort((a, b) => (a.rows[0] === first ? -1 : b.rows[0] === first ? 1 : 0));
   // The year people search by: the exam's, or the course's where there is none (TES).
@@ -228,9 +228,9 @@ export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
     description: `${page.exam} age limit${dated ? ' and exam dates' : ''}: who can apply for ${first.label}, by date of birth to the day, from the official notices.`,
     answer,
     sections,
-    faq: faqFor(page, ordered),
+    faq: faqFor(page, ordered, entries),
     notices,
-    reviewed: ATTEMPTS_PAGE.reviewed,
+    reviewed: rulesReadOn(entries),
     ...((COMPARE.slugs as readonly string[]).includes(slug) ? { compare: { path: COMPARE.path, label: COMPARE.label } } : {}),
   };
 }
@@ -264,14 +264,14 @@ function rangesOf(rows: readonly CompareRow[]): string {
   return groupBy(rows, (r) => r.ages).map((g) => `${g[0].ages} for ${and(g.map((r) => r.name))}`).join(', ');
 }
 
-function compareFaq(rows: readonly CompareRow[], exams: readonly string[]): CompareView['faq'] {
+function compareFaq(rows: readonly CompareRow[], exams: readonly string[], entries: readonly Entry[]): CompareView['faq'] {
   const upper = (r: CompareRow) => r.sitting.ages[1];
   const top = [...rows].sort((a, b) => upper(b) - upper(a))[0];
   const other = [...rows].filter((r) => r.exam !== top.exam).sort((a, b) => upper(b) - upper(a))[0];
   const pilots = [rows.find((r) => r.entryId === 'cds-afa')!, rows.find((r) => r.entryId === 'afcat-flying')!];
   const pilotAges = groupBy(pilots, (r) => r.ages).map((g) => `Through ${g.map((r) => `${r.exam} (${r.name})`).join(' or ')}: ${g[0].ages}`).join('. ');
-  const cpl = entryById('cds-afa').notes.filter((n) => entryById('afcat-flying').notes.includes(n)).map((n) => `; ${n.charAt(0).toLowerCase()}${n.slice(1)}`).join('');
-  const nda = ENTRIES.find((e) => e.id === 'nda')!.series[0].anchor.ages;
+  const cpl = entryById(entries, 'cds-afa').notes.filter((n) => entryById(entries, 'afcat-flying').notes.includes(n)).map((n) => `; ${n.charAt(0).toLowerCase()}${n.slice(1)}`).join('');
+  const nda = entryById(entries, 'nda').series[0].anchor.ages;
   const women = exams.map((exam) => {
     const mine = rows.filter((r) => r.exam === exam);
     const open = mine.filter((r) => r.who === 'Men and women').map((r) => r.name);
@@ -286,12 +286,12 @@ function compareFaq(rows: readonly CompareRow[], exams: readonly string[]): Comp
   ];
 }
 
-export function compareView(today: IsoDate): CompareView {
-  const pages = COMPARE.slugs.map((slug) => ageLimitView(slug, today));
+export function compareView(today: IsoDate, entries: readonly Entry[]): CompareView {
+  const pages = COMPARE.slugs.map((slug) => ageLimitView(slug, today, entries));
   const rows: CompareRow[] = pages.flatMap((p) =>
     p.sections.map((s) => {
       const sitting = s.rows.find((r) => !r.closed)!;
-      return { exam: p.exam, entryId: s.entryId, name: s.short, ages: agesText(sitting.ages), who: entryById(s.entryId).menOnly ? 'Men only' : 'Men and women', sitting, path: p.path } as const;
+      return { exam: p.exam, entryId: s.entryId, name: s.short, ages: agesText(sitting.ages), who: entryById(entries, s.entryId).menOnly ? 'Men only' : 'Men and women', sitting, path: p.path } as const;
     }),
   );
   const exams = pages.map((p) => p.exam);
@@ -306,9 +306,9 @@ export function compareView(today: IsoDate): CompareView {
       'Ages are counted on the day the course starts. Below, the birth dates for the next sitting of each, to the day.',
     ],
     rows,
-    faq: compareFaq(rows, exams),
+    faq: compareFaq(rows, exams, entries),
     notices: [...new Map(cited.map((n) => [n.title, n] as const)).values()],
-    reviewed: ATTEMPTS_PAGE.reviewed,
+    reviewed: rulesReadOn(entries),
   };
 }
 
@@ -348,9 +348,9 @@ export interface HubRow {
   readonly practise: readonly { readonly href: string; readonly label: string }[];
 }
 
-export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; readonly reviewed: IsoDate } {
+export function hubView(today: IsoDate, entries: readonly Entry[]): { readonly rows: readonly HubRow[]; readonly reviewed: IsoDate } {
   const rows = AGE_LIMIT_EXAMS.map((page) => {
-    const v = ageLimitView(page.slug, today);
+    const v = ageLimitView(page.slug, today, entries);
     const groups = groupBy(v.sections, (s) => agesText(s.rows[0].ages));
     const ages = groups.length === 1 ? agesText(v.sections[0].rows[0].ages) : groups.map((g) => `${agesText(g[0].rows[0].ages)} (${g.map((s) => s.short).join(', ')})`).join(', ');
     // The next sitting open to apply for: a closed one is the page's, not the hub's.
@@ -359,7 +359,7 @@ export function hubView(today: IsoDate): { readonly rows: readonly HubRow[]; rea
       .map((p) => ({ href: `${PYQ_VAULT}${p.path}`, label: p.label }));
     return { exam: page.exam, path: v.path, ages, next: first.label, expected: first.projected, practise };
   });
-  return { rows, reviewed: ATTEMPTS_PAGE.reviewed };
+  return { rows, reviewed: rulesReadOn(entries) };
 }
 
 export function hubJsonLd(hub: ReturnType<typeof hubView>) {

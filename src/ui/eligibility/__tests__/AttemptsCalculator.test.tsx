@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
 import { AttemptsCalculator } from '../AttemptsCalculator.tsx';
 import type { SaveLeadResult } from '@/app/actions/lead.ts';
+import { SERIES } from '@/eligibility/__tests__/fixture.ts';
 
 afterEach(cleanup);
 
@@ -24,7 +25,7 @@ const order = () => screen.getAllByRole('article').map((a) => a.querySelector('h
 
 describe('AttemptsCalculator (D44, D46)', () => {
   it('lists entries by their first sitting, earliest first: RIMC in June before RMS in December', async () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     fill('2015-01-01', 'class-7');
     check();
     await screen.findAllByRole('article');
@@ -34,7 +35,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('puts the exam aimed for first, marked, and saves the choice', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2015-01-01', 'class-7');
     fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'aissee' } });
     check();
@@ -45,7 +46,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('says so first when the exam aimed for is not open, and why; the rest still show', async () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     fill('2015-01-01', 'class-7');
     fireEvent.click(screen.getByLabelText(/^female$/i));
     fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'tes' } });
@@ -58,7 +59,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('asks marital status, with nothing chosen, from Class 11 or for an officer exam; not for a younger child', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2015-01-01', 'class-7');
     expect(screen.queryByRole('group', { name: /marital status/i })).toBeNull();
     fireEvent.change(screen.getByLabelText(/exam you’re aiming for/i), { target: { value: 'nda' } });
@@ -75,7 +76,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('needs the candidate’s name', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2016-05-10', 'class-5');
     fireEvent.change(screen.getByLabelText(/^candidate’s name/i), { target: { value: '' } });
     check();
@@ -84,7 +85,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('names the Class 12 subjects so a PCB student finds theirs: only Physics and Maths change the answer', () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     fireEvent.change(screen.getByLabelText(/^studying now/i), { target: { value: 'class-11' } });
     const options = [...(screen.getByLabelText(/class 12 subjects/i) as HTMLSelectElement).options].map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
@@ -96,7 +97,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('asks only what the answer needs: subjects from Class 11, degree and year only in college', () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     expect(screen.queryByLabelText(/class 12 subjects/i)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^studying now/i), { target: { value: 'class-11' } });
     expect(screen.getByLabelText(/class 12 subjects/i)).toBeTruthy();
@@ -107,7 +108,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('asks for a mobile number (a parent’s, under 18), a city and consent, and says what is kept', () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     const mobile = screen.getByLabelText(/^mobile number/i) as HTMLInputElement;
     expect(mobile.type).toBe('tel');
     expect(mobile.autocomplete).toBe('tel-national');
@@ -118,7 +119,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('shows no results until the name, number, city and consent are in, and saves nothing until then', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2016-05-10', 'class-5', false);
     check();
     expect((await screen.findByRole('alert')).textContent).toMatch(/name/i);
@@ -131,7 +132,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('saves everything entered, then shows an open sitting with its closing date and PYQ Vault link', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2016-05-10', 'class-5');
     check();
     const card = await screen.findByRole('article', { name: /sainik school, class 6/i });
@@ -146,7 +147,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('shows the server’s refusal and no results when the save fails', async () => {
     const save = vi.fn(async (): Promise<SaveLeadResult> => ({ ok: false, message: 'Too many tries from this number today. Try again tomorrow.' }));
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2016-05-10', 'class-5');
     check();
     expect((await screen.findByRole('alert')).textContent).toMatch(/too many tries/i);
@@ -154,7 +155,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('counts the sittings, marks the expected ones, and folds a long list away', async () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     fill('2010-01-15', 'class-11');
     fireEvent.change(screen.getByLabelText(/class 12 subjects/i), { target: { value: 'pcm' } });
     fireEvent.click(screen.getByLabelText(/^unmarried$/i));
@@ -172,7 +173,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
   });
 
   it('says why an entry is closed', async () => {
-    render(<AttemptsCalculator today={TODAY} save={saved()} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={saved()} />);
     fill('2016-05-10', 'class-5');
     fireEvent.click(screen.getByLabelText(/^female$/i));
     check();
@@ -182,7 +183,7 @@ describe('AttemptsCalculator (D44, D46)', () => {
 
   it('refuses a date of birth that cannot be right, before saving', async () => {
     const save = saved();
-    render(<AttemptsCalculator today={TODAY} save={save} />);
+    render(<AttemptsCalculator series={SERIES} today={TODAY} save={save} />);
     fill('2030-01-01', 'class-5');
     check();
     await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/date of birth/i));

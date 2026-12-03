@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { checkEligibility, sittingsAhead } from '../engine.ts';
 import type { Profile } from '../engine.ts';
-import { ENTRIES } from '../entries.ts';
+import { ENTRIES } from './fixture.ts';
 
 /**
  * Which entries a person can sit, and how many times (D44). Ages are checked by the birth dates each notice prints,
@@ -10,7 +10,7 @@ import { ENTRIES } from '../entries.ts';
 const base: Profile = { dob: '2010-01-15', gender: 'male', marital: 'unmarried', stage: { kind: 'school', cls: 11 }, stream: 'pcm' };
 
 function result(p: Partial<Profile>, today: string, id: string) {
-  const r = checkEligibility({ ...base, ...p }, today).find((e) => e.entry.id === id);
+  const r = checkEligibility({ ...base, ...p }, today, ENTRIES).find((e) => e.entry.id === id);
   if (!r) throw new Error(`no entry ${id}`);
   return r;
 }
@@ -201,7 +201,7 @@ describe('graduate entries', () => {
 
 describe('the result', () => {
   it('keeps the order of ENTRIES and never throws on a date outside every range', () => {
-    const all = checkEligibility({ ...base, dob: '1990-01-01' }, '2026-11-30');
+    const all = checkEligibility({ ...base, dob: '1990-01-01' }, '2026-11-30', ENTRIES);
     expect(all.map((r) => r.entry.id)[0]).toBe('aissee-6');
     expect(all.every((r) => r.sittings.length === 0 && r.reason)).toBe(true);
   });

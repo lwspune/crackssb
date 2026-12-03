@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AGE_LIMIT_HUB, COMPARE, compareJsonLd, compareView } from '@/eligibility/age-limit.ts';
 import { dayMonthYear } from '@/eligibility/dates.ts';
+import { loadEntries } from '@/lib/eligibility/series.ts';
 import { jsonLd, siteJsonLd } from '@/lib/site.ts';
 import { todayInIndia } from '@/lib/today.ts';
 import { BRAND } from '@/ui/brand.ts';
@@ -16,8 +17,8 @@ import { PublicFooter, PublicHeader } from '@/ui/public/PublicChrome.tsx';
 
 export const revalidate = 86400;
 
-export function generateMetadata(): Metadata {
-  const v = compareView(todayInIndia());
+export async function generateMetadata(): Promise<Metadata> {
+  const v = compareView(todayInIndia(), await loadEntries());
   return { title: { absolute: `${v.title} | ${BRAND.name}` }, description: v.description, alternates: { canonical: v.path } };
 }
 
@@ -33,8 +34,8 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-export default function CompareAgeLimits() {
-  const v = compareView(todayInIndia());
+export default async function CompareAgeLimits() {
+  const v = compareView(todayInIndia(), await loadEntries());
   const pages = [...new Map(v.rows.map((r) => [r.path, r.exam] as const)).entries()];
 
   return (

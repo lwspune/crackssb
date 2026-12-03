@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import type { SaveLeadResult } from '@/app/actions/lead.ts';
@@ -10,6 +10,8 @@ import { checkEligibility } from '@/eligibility/engine.ts';
 import type { EntryResult, Profile, SittingResult, Stage } from '@/eligibility/engine.ts';
 import { PYQ_VAULT } from '@/eligibility/entries.ts';
 import type { Notice } from '@/eligibility/entries.ts';
+import { buildEntries } from '@/eligibility/series.ts';
+import type { SeriesRow } from '@/eligibility/series.ts';
 import { CONSENT_TEXT, EXAM_FAMILIES, familyOf, needsMarital, parseLead } from '@/eligibility/lead.ts';
 import type { ExamFamily, LeadField, LeadInput } from '@/eligibility/lead.ts';
 import { INPUT } from '@/ui/staff/PasswordField.tsx';
@@ -17,8 +19,8 @@ import { INPUT } from '@/ui/staff/PasswordField.tsx';
 /**
  * The attempts calculator (D44, amended 2026-11-30). A mobile number, city and consent are required: the answers
  * are checked here first, kept through `save` (the saveLead server action), and only then shown. The sittings are
- * worked out here, in the browser; the server works out its own copy to keep. `today` is for tests; on the page it
- * is the device's own date.
+ * worked out here, in the browser, from `series` (the database's rows, D50, read by the page); the server works out its
+ * own copy to keep. `today` is for tests; on the page it is the device's own date.
  */
 
 const PRIMARY =
@@ -70,7 +72,8 @@ function Choice<T extends string>({ name, legend, value, options, onChange, firs
   );
 }
 
-export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (input: LeadInput & { website: string }) => Promise<SaveLeadResult> }) {
+export function AttemptsCalculator({ series, today, save }: { series: readonly SeriesRow[]; today?: IsoDate; save: (input: LeadInput & { website: string }) => Promise<SaveLeadResult> }) {
+  const entries = useMemo(() => buildEntries(series), [series]);
   const uid = useId();
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState<Profile['gender']>('male');
@@ -133,7 +136,7 @@ export function AttemptsCalculator({ today, save }: { today?: IsoDate; save: (in
         setError({ field: saved.field, message: saved.message });
         return;
       }
-      setResults({ list: checkEligibility(input, day), exam: exam || null });
+      setResults({ list: checkEligibility(input, day, entries), exam: exam || null });
     } catch {
       setResults(null);
       setError({ message: 'Could not save. Check your connection and try again.' });

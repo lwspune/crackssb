@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { addDays, isIsoDate, yearsBefore } from '../dates.ts';
-import { ENTRIES, PYQ_VAULT } from '../entries.ts';
+import { PYQ_VAULT } from '../entries.ts';
+import { ENTRIES } from './fixture.ts';
 
 /**
  * The entries and the notices they come from (D44). Each sitting's birth range is copied from its notice as

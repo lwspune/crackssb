@@ -1,7 +1,7 @@
 import { SITE_URL } from '@/lib/site.ts';
 import { BRAND } from '@/ui/brand.ts';
-import { ENTRIES } from './entries.ts';
-import type { Notice } from './entries.ts';
+import type { Entry, Notice } from './entries.ts';
+import { rulesReadOn } from './series.ts';
 
 /**
  * The attempts calculator's page (D44, renamed and given a lead form 2026-11-30): its words, its FAQ and its
@@ -18,7 +18,6 @@ export const ATTEMPTS_PAGE = {
     'Enter your date of birth and where you study. See every sitting left for NDA, CDS, AFCAT, Army TES, Sainik Schools, RMS and RIMC, from the latest official notices.',
     'We ask for the candidate’s name, a mobile number and city, and CadetPrep keeps them with your answers to contact you about preparation.',
   ],
-  reviewed: '2026-12-03',
   how: [
     'Age is checked against the birth dates each notice prints, to the day.',
     'Schooling is checked on the day applications close. Appearing in Class 12 counts for NDA; the final year of a degree counts for CDS and AFCAT.',
@@ -46,15 +45,15 @@ export const ATTEMPTS_PAGE = {
 } as const;
 
 /** Every notice the entries use, once each, in the order the entries cite them. */
-export function noticesCited(): Notice[] {
+export function noticesCited(entries: readonly Entry[]): Notice[] {
   const seen = new Map<string, Notice>();
-  const all = ENTRIES.flatMap((e) => e.series.flatMap((s) => [s.notice, ...Object.values(s.schedule ?? {}).map((x) => x.source)]));
+  const all = entries.flatMap((e) => e.series.flatMap((s) => [s.notice, ...Object.values(s.schedule ?? {}).map((x) => x.source)]));
   for (const n of all) if (!seen.has(n.title)) seen.set(n.title, n);
   return [...seen.values()];
 }
 
 /** The calculator, its FAQ and breadcrumbs as schema.org data. No `offers`: no price has been decided (D43). */
-export function calculatorJsonLd() {
+export function calculatorJsonLd(entries: readonly Entry[]) {
   const url = `${SITE_URL}${ATTEMPTS_PAGE.path}`;
   const org = { '@id': `${SITE_URL}/#org` };
   return {
@@ -68,7 +67,7 @@ export function calculatorJsonLd() {
         applicationCategory: 'EducationalApplication',
         operatingSystem: 'Any',
         inLanguage: 'en-IN',
-        dateModified: ATTEMPTS_PAGE.reviewed,
+        dateModified: rulesReadOn(entries),
         publisher: org,
       },
       {

@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const rpc = vi.fn();
 vi.mock('@/lib/supabase/admin.ts', () => ({ createSupabaseAdmin: () => ({ rpc }) }));
+const loadEntries = vi.fn();
+vi.mock('@/lib/eligibility/series.ts', () => ({ loadEntries: () => loadEntries() }));
+const { ENTRIES } = await import('@/eligibility/__tests__/fixture.ts');
 
 const { saveLead } = await import('../lead.ts');
 
@@ -15,6 +18,8 @@ const input = {
 beforeEach(() => {
   rpc.mockReset();
   rpc.mockResolvedValue({ data: null, error: null });
+  loadEntries.mockReset();
+  loadEntries.mockResolvedValue(ENTRIES);
 });
 
 describe('saveLead', () => {
@@ -49,5 +54,12 @@ describe('saveLead', () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'fetch failed' } });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await saveLead(input)).toMatchObject({ ok: false, message: expect.stringMatching(/try again/i) });
+  });
+
+  it('asks to try again, and keeps nothing, when the sittings cannot be read (D50)', async () => {
+    loadEntries.mockRejectedValue(new Error('exam series: fetch failed'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await saveLead(input)).toMatchObject({ ok: false, message: expect.stringMatching(/try again/i) });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

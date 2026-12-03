@@ -159,5 +159,11 @@ export async function leftovers(service: SupabaseClient): Promise<string[]> {
   const { data: leads, error: leadsError } = await service.from('leads').select('city').like('city', `${FIXTURE_LEAD_CITY_PREFIX}%`);
   if (leadsError) throw new Error(`leads: ${leadsError.message}`);
   for (const l of leads ?? []) found.push(`lead ${l.city}`);
+  // Exam notices (0026): fixture notices and sittings use the item prefix too; their history rows go with them.
+  for (const [table, column] of [['exam_notices', 'id'], ['exam_series', 'entry_id'], ['exam_series_history', 'entry_id']] as const) {
+    const { data: rows, error: rowsError } = await service.from(table).select(column).like(column, `${FIXTURE_ITEM_PREFIX}%`);
+    if (rowsError) throw new Error(`${table}: ${rowsError.message}`);
+    for (const r of (rows ?? []) as Record<string, string>[]) found.push(`${table} ${r[column]}`);
+  }
   return found;
 }

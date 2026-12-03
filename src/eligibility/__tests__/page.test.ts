@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PUBLIC_PAGES } from '@/lib/auth/routing.ts';
 import { SITE_URL } from '@/lib/site.ts';
-import { ENTRIES } from '../entries.ts';
+import { ENTRIES } from './fixture.ts';
 import { ATTEMPTS_PAGE, calculatorJsonLd, noticesCited } from '../page.ts';
 
 /** The calculator's public page (D44): its words, what it tells search engines, and its sources. */
@@ -41,13 +41,13 @@ describe('ATTEMPTS_PAGE', () => {
   it('lists every notice and calendar the entries cite, once each, each at its own PDF', () => {
     const titles = new Set(ENTRIES.flatMap((e) => e.series.flatMap((s) => [s.notice.title, ...Object.values(s.schedule ?? {}).map((x) => x.source.title)])));
     expect(titles).toContain('UPSC Annual Calendar 2027');
-    expect(noticesCited().map((n) => n.title).sort()).toEqual([...titles].sort());
-    expect(noticesCited().filter((n) => n.url === 'https://www.upsc.gov.in/')).toEqual([]);
+    expect(noticesCited(ENTRIES).map((n) => n.title).sort()).toEqual([...titles].sort());
+    expect(noticesCited(ENTRIES).filter((n) => n.url === 'https://www.upsc.gov.in/')).toEqual([]);
   });
 });
 
 describe('calculatorJsonLd', () => {
-  const graph = calculatorJsonLd()['@graph'];
+  const graph = calculatorJsonLd(ENTRIES)['@graph'];
   const node = (type: string) => graph.find((n) => n['@type'] === type) as Record<string, unknown>;
   const url = `${SITE_URL}${ATTEMPTS_PAGE.path}`;
 

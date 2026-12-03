@@ -5,11 +5,11 @@ import { AGE_LIMIT_EXAMS, AGE_LIMIT_HUB, COMPARE, ageLimitJsonLd, ageLimitView, 
 import { addDays } from '../dates.ts';
 import { checkEligibility } from '../engine.ts';
 import type { Profile } from '../engine.ts';
-import { ENTRIES } from '../entries.ts';
+import { ENTRIES } from './fixture.ts';
 
 /** The age-limit pages: one per exam people search for, every date from the notices through the engine. */
 const TODAY = '2026-11-30';
-const view = (slug: string) => ageLimitView(slug, TODAY);
+const view = (slug: string) => ageLimitView(slug, TODAY, ENTRIES);
 const views = AGE_LIMIT_EXAMS.map((e) => view(e.slug));
 
 describe('AGE_LIMIT_EXAMS', () => {
@@ -92,7 +92,7 @@ describe('ageLimitView', () => {
         const entry = ENTRIES.find((e) => e.id === id)!;
         // A school entry needs the right class on the day applications close; an officer entry, a graduate.
         const who = (dob: string) => (entry.group === 'school' ? schoolchild(dob, entry.education.kind === 'class' ? entry.education.atLeast : 12) : anyone(dob, entry.menOnly ? 'male' : 'female'));
-        const labels = (dob: string) => checkEligibility(who(dob), TODAY).find((r) => r.entry.id === id)!.sittings.map((x) => x.label);
+        const labels = (dob: string) => checkEligibility(who(dob), TODAY, ENTRIES).find((r) => r.entry.id === id)!.sittings.map((x) => x.label);
         // A closed sitting is past the calculator, which lists only what can still be applied for.
         for (const r of s.rows.filter((x) => !x.closed)) {
           expect(labels(r.born[0]), `${r.label} ${id} first day`).toContain(r.label);
@@ -153,7 +153,7 @@ describe('exam dates (D49)', () => {
   });
 
   it('says whose dates a calendar-dated sitting carries when it leads the page', () => {
-    const v = ageLimitView('nda', '2027-04-12');
+    const v = ageLimitView('nda', '2027-04-12', ENTRIES);
     expect(v.sections[0].rows[0]).toMatchObject({ label: 'NDA (II) 2027', projected: true });
     expect(v.answer[1]).toBe('Expected: the age range follows UPSC Examination Notice 10/2026-NDA-II, the latest notice read here; the dates are the UPSC Annual Calendar 2027’s. Check the notice before you apply.');
   });
@@ -163,7 +163,7 @@ describe('a sitting whose applications have closed (D49)', () => {
   const DEC3 = '2026-12-03';
 
   it('stays on its page until its exam, named in the title and answered first, with the next sitting after it', () => {
-    const v = ageLimitView('sainik-school', DEC3);
+    const v = ageLimitView('sainik-school', DEC3, ENTRIES);
     expect(v.title).toBe('Sainik School Age Limit 2027 and Exam Dates');
     expect(v.sections[0].rows.slice(0, 2).map((r) => [r.label, r.closed, r.projected])).toEqual([['AISSEE 2027', true, false], ['AISSEE 2028', false, true]]);
     expect(v.answer).toEqual([
@@ -173,23 +173,23 @@ describe('a sitting whose applications have closed (D49)', () => {
   });
 
   it('leaves the day after its exam', () => {
-    const v = ageLimitView('sainik-school', '2027-01-26');
+    const v = ageLimitView('sainik-school', '2027-01-26', ENTRIES);
     expect(v.sections[0].rows[0].label).toBe('AISSEE 2028');
     expect(v.title).toBe('Sainik School Age Limit 2028 and Exam Dates');
   });
 
   it('with no written exam, stays until the next sitting opens: TES-57 until TES-58 does', () => {
-    const v = ageLimitView('army-tes', DEC3);
+    const v = ageLimitView('army-tes', DEC3, ENTRIES);
     expect(v.title).toBe('Army TES Age Limit 2027');
     expect(v.sections[0].rows.map((r) => r.label)).toEqual(['TES-57', 'TES-58', 'TES-59', 'TES-60', 'TES-61']);
     expect(v.sections[0].rows[0].closed).toBe(true);
     expect(v.answer[1]).toBe('Applications closed 12 Nov 2026. Next: TES-58, expected.');
-    expect(ageLimitView('army-tes', '2027-05-12').sections[0].rows[0].label).toBe('TES-57');
-    expect(ageLimitView('army-tes', '2027-05-13').sections[0].rows[0].label).toBe('TES-58');
+    expect(ageLimitView('army-tes', '2027-05-12', ENTRIES).sections[0].rows[0].label).toBe('TES-57');
+    expect(ageLimitView('army-tes', '2027-05-13', ENTRIES).sections[0].rows[0].label).toBe('TES-58');
   });
 
   it('is not the hub’s next sitting: that is the next one open to apply', () => {
-    const row = (slug: string) => hubView(DEC3).rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === slug)];
+    const row = (slug: string) => hubView(DEC3, ENTRIES).rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === slug)];
     expect(row('sainik-school')).toMatchObject({ next: 'AISSEE 2028', expected: true });
     expect(row('army-tes')).toMatchObject({ next: 'TES-58', expected: true });
   });
@@ -215,7 +215,7 @@ describe('ageLimitJsonLd', () => {
 });
 
 describe('hubView', () => {
-  const hub = hubView(TODAY);
+  const hub = hubView(TODAY, ENTRIES);
 
   it('has one row per exam, linking to its page, with its next sitting', () => {
     expect(hub.rows.map((r) => r.path)).toEqual(AGE_LIMIT_EXAMS.map((e) => `/age-limit/${e.slug}`));
@@ -241,7 +241,7 @@ describe('hubView', () => {
 });
 
 describe('compareView: CDS vs AFCAT (D49)', () => {
-  const v = compareView(TODAY);
+  const v = compareView(TODAY, ENTRIES);
 
   it('is a public page under the hub, linked from the hub and from both exams’ pages', () => {
     expect(COMPARE.path).toBe('/age-limit/cds-vs-afcat');

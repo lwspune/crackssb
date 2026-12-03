@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { NOTICES } from '@/eligibility/entries.ts';
+import { SERIES } from '@/eligibility/__tests__/fixture.ts';
 import { PUBLIC_PAGES } from '@/lib/auth/routing.ts';
 import { SITE_URL } from '@/lib/site.ts';
 import { INSTRUMENT_SPECS } from '@/scoring/thresholds.ts';
@@ -56,7 +56,7 @@ describe('SSB_GUIDE', () => {
   });
 
   it('cites the NDA (II) notice at the address the attempts calculator uses, so a moved file is fixed once', () => {
-    expect(SSB_GUIDE.sources.find((s) => s.id === 'upsc')?.url).toBe(NOTICES.nda2.url);
+    expect(SSB_GUIDE.sources.find((s) => s.id === 'upsc')?.url).toBe(SERIES.find((r) => r.series_id === 'nda-2')?.notice.url);
   });
 
   it('makes no claim the honest-claims policy forbids', () => {

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AGE_LIMIT_HUB, COMPARE, hubJsonLd, hubView } from '@/eligibility/age-limit.ts';
+import { loadEntries } from '@/lib/eligibility/series.ts';
 import { jsonLd, siteJsonLd } from '@/lib/site.ts';
 import { todayInIndia } from '@/lib/today.ts';
 import { BRAND } from '@/ui/brand.ts';
@@ -17,8 +18,8 @@ export const metadata: Metadata = {
   alternates: { canonical: AGE_LIMIT_HUB.path },
 };
 
-export default function AgeLimitHub() {
-  const hub = hubView(todayInIndia());
+export default async function AgeLimitHub() {
+  const hub = hubView(todayInIndia(), await loadEntries());
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd()) }} />

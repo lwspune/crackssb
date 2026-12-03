@@ -4,9 +4,12 @@ import { checkEligibility } from '@/eligibility/engine.ts';
 import type { Profile } from '@/eligibility/engine.ts';
 import { parseLead } from '@/eligibility/lead.ts';
 import type { LeadField, LeadInput } from '@/eligibility/lead.ts';
+import { loadEntries } from '@/lib/eligibility/series.ts';
 import { createSupabaseAdmin } from '@/lib/supabase/admin.ts';
 
 export type SaveLeadResult = { readonly ok: true } | { readonly ok: false; readonly field?: LeadField; readonly message: string };
+
+const UNSAVED = 'Could not save. Check your connection and try again.';
 
 /** Today in India, where the notices' dates are counted. */
 function todayInIndia(): string {
@@ -34,7 +37,13 @@ export async function saveLead(input: LeadInput & { readonly website?: string })
     ...(lead.stream ? { stream: lead.stream } : {}),
     ...(lead.degree ? { degree: lead.degree } : {}),
   };
-  const open = checkEligibility(profile, today).filter((r) => r.sittings.length > 0).map((r) => r.entry.id);
+  let entries;
+  try {
+    entries = await loadEntries();
+  } catch {
+    return { ok: false, message: UNSAVED };
+  }
+  const open = checkEligibility(profile, today, entries).filter((r) => r.sittings.length > 0).map((r) => r.entry.id);
 
   const { error } = await createSupabaseAdmin().rpc('submit_lead', {
     p_name: lead.name, p_exam_interest: lead.exam,
@@ -45,7 +54,7 @@ export async function saveLead(input: LeadInput & { readonly website?: string })
   if (error) {
     if (/rate_limited/.test(error.message)) return { ok: false, message: 'Too many tries from this number today. Try again tomorrow.' };
     console.error('submit_lead failed', { code: /bad_input/.test(error.message) ? 'bad_input' : 'network' });
-    return { ok: false, message: 'Could not save. Check your connection and try again.' };
+    return { ok: false, message: UNSAVED };
   }
   return { ok: true };
 }
