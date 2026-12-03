@@ -43,7 +43,7 @@ describe('AGE_LIMIT_EXAMS', () => {
 describe('ageLimitView', () => {
   it('answers NDA in its first line, from the next sitting’s own notice', () => {
     const v = view('nda');
-    expect(v.title).toBe('NDA Age Limit 2027');
+    expect(v.title).toBe('NDA Age Limit 2027 and Exam Dates');
     expect(v.sections[0].rows.map((r) => r.label)).toEqual(['NDA (I) 2027', 'NDA (II) 2027', 'NDA (I) 2028', 'NDA (II) 2028']);
     const first = v.sections[0].rows[0];
     expect(first).toMatchObject({ born: ['2008-07-01', '2011-07-01'], ages: [16.5, 19.5], ageOn: '2028-01-01', projected: false });
@@ -56,7 +56,7 @@ describe('ageLimitView', () => {
   });
 
   it('names the class beside each note on girls’ seats when a page has two', () => {
-    expect(view('rms').faq[1].a).toBe('Yes. Class 6: seats for girls: 10%, at most 30 across the five schools. Class 9: seats for girls: 10% of the total.');
+    expect(view('rms').faq.find((f) => /girls/.test(f.q))!.a).toBe('Yes. Class 6: seats for girls: 10%, at most 30 across the five schools. Class 9: seats for girls: 10% of the total.');
   });
 
   it('lists CDS (I) 2028, a year past the notice, as expected: the new notice’s ranges a year on', () => {
@@ -111,9 +111,9 @@ describe('ageLimitView', () => {
     expect(girls('army-tes')).toMatch(/^No\. Army TES takes men only\./);
   });
 
-  it('lists every notice its sittings cite, and the date the rules were read', () => {
+  it('lists every notice its sittings cite, the calendars that date them, and the date the rules were read', () => {
     for (const v of views) {
-      const cited = new Set(v.sections.flatMap((s) => s.rows.map((r) => r.notice.title)));
+      const cited = new Set(v.sections.flatMap((s) => s.rows.flatMap((r) => [r.notice.title, ...(r.datedBy ? [r.datedBy.title] : [])])));
       expect(new Set(v.notices.map((n) => n.title))).toEqual(cited);
       expect(v.reviewed).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
@@ -134,12 +134,37 @@ describe('ageLimitView', () => {
   });
 });
 
+describe('exam dates (D49)', () => {
+  it('titles every page with a written exam "… and Exam Dates", and TES, which has none, without', () => {
+    expect(views.map((v) => v.title)).toEqual([
+      'NDA Age Limit 2027 and Exam Dates', 'CDS Age Limit 2027 and Exam Dates', 'AFCAT Age Limit 2027 and Exam Dates', 'Army TES Age Limit 2027',
+      'Sainik School Age Limit 2027 and Exam Dates', 'RMS Age Limit 2026 and Exam Dates', 'RIMC Age Limit 2026 and Exam Dates',
+    ]);
+    expect(view('nda').description).toBe('NDA age limit and exam dates: who can apply for NDA (I) 2027, by date of birth to the day, from the official notices.');
+  });
+
+  it('answers when the exam is: printed dates as printed, the calendar’s named, the rest about a month and expected', () => {
+    const faq = view('nda').faq;
+    expect(faq[1]).toEqual({
+      q: 'When is the NDA exam?',
+      a: 'NDA (I) 2027: 11 Apr 2027. NDA (II) 2027: 19 Sep 2027, on the UPSC Annual Calendar 2027. NDA (I) 2028: about Apr 2028, expected. NDA (II) 2028: about Sep 2028, expected.',
+    });
+    expect(view('army-tes').faq.some((f) => /When is/.test(f.q))).toBe(false);
+  });
+
+  it('says whose dates a calendar-dated sitting carries when it leads the page', () => {
+    const v = ageLimitView('nda', '2027-04-12');
+    expect(v.sections[0].rows[0]).toMatchObject({ label: 'NDA (II) 2027', projected: true });
+    expect(v.answer[1]).toBe('Expected: the age range follows UPSC Examination Notice 10/2026-NDA-II, the latest notice read here; the dates are the UPSC Annual Calendar 2027’s. Check the notice before you apply.');
+  });
+});
+
 describe('a sitting whose applications have closed (D49)', () => {
   const DEC3 = '2026-12-03';
 
   it('stays on its page until its exam, named in the title and answered first, with the next sitting after it', () => {
     const v = ageLimitView('sainik-school', DEC3);
-    expect(v.title).toBe('Sainik School Age Limit 2027');
+    expect(v.title).toBe('Sainik School Age Limit 2027 and Exam Dates');
     expect(v.sections[0].rows.slice(0, 2).map((r) => [r.label, r.closed, r.projected])).toEqual([['AISSEE 2027', true, false], ['AISSEE 2028', false, true]]);
     expect(v.answer).toEqual([
       'For AISSEE 2027: Class 6, born 1 Apr 2015 to 31 Mar 2017; Class 9, born 1 Apr 2012 to 31 Mar 2014. Both days included.',
@@ -150,7 +175,7 @@ describe('a sitting whose applications have closed (D49)', () => {
   it('leaves the day after its exam', () => {
     const v = ageLimitView('sainik-school', '2027-01-26');
     expect(v.sections[0].rows[0].label).toBe('AISSEE 2028');
-    expect(v.title).toBe('Sainik School Age Limit 2028');
+    expect(v.title).toBe('Sainik School Age Limit 2028 and Exam Dates');
   });
 
   it('with no written exam, stays until the next sitting opens: TES-57 until TES-58 does', () => {

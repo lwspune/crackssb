@@ -1,5 +1,5 @@
 import { SITE_URL } from '@/lib/site.ts';
-import { addMonths, dayMonthYear } from './dates.ts';
+import { addMonths, dayMonthYear, monthYear } from './dates.ts';
 import type { IsoDate } from './dates.ts';
 import { educationReason, sittingsAhead, subjectsRule } from './engine.ts';
 import type { SittingAhead } from './engine.ts';
@@ -141,6 +141,9 @@ function status(first: SittingAhead, today: IsoDate, next: SittingAhead | undefi
     return `Applications closed ${d(first.applyBy)}${first.exam ? `; the exam is on ${d(first.exam)}` : ''}.${after}`;
   }
   // Says what we know, not that no notice exists: a new one can be out before its series is moved to it.
+  if (first.projected && first.datedBy) {
+    return `Expected: the age range follows ${first.notice.title}, the latest notice read here; the dates are the ${first.datedBy.title}’s. Check the notice before you apply.`;
+  }
   if (first.projected) return `Expected: these dates follow ${first.notice.title}, the latest notice read here. Check the new notice before you apply.`;
   if (first.applyFrom && first.applyFrom <= today) return `Applications are open until ${d(first.applyBy)}.`;
   if (first.applyFrom) return `Applications open ${d(first.applyFrom)} and close ${d(first.applyBy)}.`;
@@ -156,6 +159,23 @@ function answerFor(sections: readonly AgeLimitSection[], today: IsoDate): string
   }
   const parts = groupBy(firsts, (f) => f.row.born.join()).map((g) => `${and(g.map((f) => f.short))}, born ${d(g[0].row.born[0])} to ${d(g[0].row.born[1])}`);
   return [`For ${first.label}: ${parts.join('; ')}. Both days included.`, status(first, today, next)];
+}
+
+/** A sitting's exam day: as printed, as a calendar schedules it, or about a month while expected. */
+export function examText(r: SittingAhead): string | null {
+  if (!r.exam) return null;
+  if (r.datedBy) return `${d(r.exam)}, on the ${r.datedBy.title}`;
+  return r.projected ? `about ${monthYear(r.exam)}, expected` : d(r.exam);
+}
+
+/** When the exam is, for every sitting the page lists, once each. None for an entry with no written exam (TES). */
+function whenFaq(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLimitView['faq'] {
+  const rows = [...new Map(sections.flatMap((s) => s.rows).map((r) => [r.label, r] as const)).values()].sort(byApplyBy);
+  const dates = rows.flatMap((r) => {
+    const when = examText(r);
+    return when ? [`${r.label}: ${when}.`] : [];
+  });
+  return dates.length > 0 ? [{ q: `When is the ${page.exam} exam?`, a: dates.join(' ') }] : [];
 }
 
 function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLimitView['faq'] {
@@ -176,6 +196,7 @@ function faqFor(page: AgeLimitExam, sections: readonly AgeLimitSection[]): AgeLi
       q: `What is the age limit for ${page.exam}?`,
       a: `${ages}. Ages are counted on ${d(first.ageOn)} for ${first.label}, not on the exam day.`,
     },
+    ...whenFaq(page, sections),
     { q: `Can ${page.who} apply for ${page.exam}?`, a: [yes, ...notes].join(' ') },
     { q: `How many attempts do I have for ${page.exam}?`, a: 'It depends on your date of birth and your class or degree. The attempts calculator works out every sitting you have left.' },
   ];
@@ -190,13 +211,16 @@ export function ageLimitView(slug: string, today: IsoDate): AgeLimitView {
   // The year people search by: the exam's, or the course's where there is none (TES).
   const year = (first.exam ?? first.starts).slice(0, 4);
   const answer = answerFor(ordered, today);
-  const notices = [...new Map(sections.flatMap((s) => s.rows.map((r) => [r.notice.title, r.notice] as const))).values()];
+  const cited = sections.flatMap((s) => s.rows.flatMap((r) => [r.notice, ...(r.datedBy ? [r.datedBy] : [])]));
+  const notices = [...new Map(cited.map((n) => [n.title, n] as const)).values()];
+  // "… and Exam Dates" where there is a written exam to date (D49): TES has none.
+  const dated = sections.some((s) => s.rows.some((r) => r.exam));
   return {
     slug,
     exam: page.exam,
     path: agePath(slug),
-    title: `${page.exam} Age Limit ${year}`,
-    description: `${page.exam} age limit: who can apply for ${first.label}, by date of birth to the day, from the official notices.`,
+    title: `${page.exam} Age Limit ${year}${dated ? ' and Exam Dates' : ''}`,
+    description: `${page.exam} age limit${dated ? ' and exam dates' : ''}: who can apply for ${first.label}, by date of birth to the day, from the official notices.`,
     answer,
     sections,
     faq: faqFor(page, ordered),

@@ -118,6 +118,27 @@ describe('ENTRIES', () => {
     expect(s('cds-ota', 'cds-1').anchor.starts).toBe('2028-04-01');
   });
 
+  it('dates a sitting from UPSC’s annual calendar before its notice: never the anchor’s own, never its age range', () => {
+    for (const { entry, s } of series) {
+      for (const [label, when] of Object.entries(s.schedule ?? {})) {
+        const at = `${entry.id} ${label}`;
+        expect(label, at).not.toBe(s.label(0));
+        const k = [1, 2, 3].find((n) => s.label(n) === label);
+        expect(k, at).toBeDefined();
+        expect(when.source.url, at).toMatch(OFFICIAL);
+        if (when.applyFrom) expect(when.applyFrom < when.applyBy, at).toBe(true);
+        if (when.exam) expect(when.applyBy < when.exam, at).toBe(true);
+      }
+    }
+    const nda2 = ENTRIES.find((e) => e.id === 'nda')!.series.find((x) => x.id === 'nda-2')!;
+    expect(nda2.schedule?.['NDA (II) 2027']).toMatchObject({ applyFrom: '2027-05-12', applyBy: '2027-06-01', exam: '2027-09-19' });
+    expect(nda2.schedule?.['NDA (II) 2027']?.source).toMatchObject({ title: 'UPSC Annual Calendar 2027', url: 'https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf' });
+    for (const id of ['cds-ima', 'cds-ina', 'cds-afa', 'cds-ota']) {
+      const cds2 = ENTRIES.find((e) => e.id === id)!.series.find((x) => x.id === 'cds-2')!;
+      expect(cds2.schedule?.['CDS (II) 2027'], id).toMatchObject({ applyFrom: '2027-05-12', applyBy: '2027-06-01', exam: '2027-09-19' });
+    }
+  });
+
   it('links each written exam to its page on PYQ Vault, mocks where PYQ Vault has them', () => {
     for (const e of ENTRIES) if (e.pyqVault) expect(e.pyqVault.path, e.id).toMatch(/^\/(mock\/exam|exams)\/[a-z0-9-]+$/);
     expect(ENTRIES.find((e) => e.id === 'nda')?.pyqVault?.path).toBe('/mock/exam/nda');

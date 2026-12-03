@@ -223,6 +223,14 @@ describe('sittingsAhead', () => {
     expect(sittingsAhead(aissee, '2027-01-26', undefined, { closed: true })[0].label).toBe('AISSEE 2028');
   });
 
+  it('takes a sitting’s dates from the calendar that schedules it, still expected: its age range is the notice’s a year on', () => {
+    const [ii27, ii28] = sittingsAhead(series('nda', 'nda-2'), '2026-12-03');
+    expect(ii27).toMatchObject({ label: 'NDA (II) 2027', applyFrom: '2027-05-12', applyBy: '2027-06-01', exam: '2027-09-19', projected: true, born: ['2009-01-01', '2012-01-01'] });
+    expect(ii27.datedBy?.title).toBe('UPSC Annual Calendar 2027');
+    expect(ii28).toMatchObject({ label: 'NDA (II) 2028', applyBy: '2028-06-11', exam: '2028-09-13' });
+    expect(ii28.datedBy).toBeUndefined();
+  });
+
   it('keeps a closed sitting with no written exam until its course starts', () => {
     const tes = series('tes', 'tes-jul');
     expect(sittingsAhead(tes, '2026-12-03', undefined, { closed: true })[0]).toMatchObject({ label: 'TES-57', closed: true });

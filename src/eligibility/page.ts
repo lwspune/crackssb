@@ -48,7 +48,8 @@ export const ATTEMPTS_PAGE = {
 /** Every notice the entries use, once each, in the order the entries cite them. */
 export function noticesCited(): Notice[] {
   const seen = new Map<string, Notice>();
-  for (const e of ENTRIES) for (const s of e.series) if (!seen.has(s.notice.title)) seen.set(s.notice.title, s.notice);
+  const all = ENTRIES.flatMap((e) => e.series.flatMap((s) => [s.notice, ...Object.values(s.schedule ?? {}).map((x) => x.source)]));
+  for (const n of all) if (!seen.has(n.title)) seen.set(n.title, n);
   return [...seen.values()];
 }
 

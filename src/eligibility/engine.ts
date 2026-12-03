@@ -36,6 +36,8 @@ export interface SittingResult {
   /** No notice has published this sitting yet; its dates are the last notice's, a year or more on. */
   readonly projected: boolean;
   readonly notice: Notice;
+  /** The calendar its dates come from, when one has scheduled it before its notice (D49). The age range stays projected. */
+  readonly datedBy?: Notice;
 }
 
 export interface EntryResult {
@@ -71,18 +73,23 @@ export function sittingsAhead(series: Series, today: IsoDate, until: IsoDate = a
   const a = series.anchor;
   for (let k = 0; ; k++) {
     const move = (d: IsoDate) => addMonths(d, 12 * k);
-    const applyBy = move(a.applyBy);
+    const label = series.label(k);
+    const dated = series.schedule?.[label];
+    const applyBy = dated?.applyBy ?? move(a.applyBy);
     if (applyBy > until) break;
+    const applyFrom = dated ? dated.applyFrom : a.applyFrom && move(a.applyFrom);
+    const exam = dated ? dated.exam : a.exam && move(a.exam);
     const closed = applyBy < today;
-    if (closed && !(opts.closed && move(a.exam ?? a.starts) >= today)) continue;
+    if (closed && !(opts.closed && (exam ?? move(a.starts)) >= today)) continue;
     out.push({
-      label: series.label(k),
-      ...(a.applyFrom ? { applyFrom: move(a.applyFrom) } : {}),
+      label,
+      ...(applyFrom ? { applyFrom } : {}),
       applyBy,
-      ...(a.exam ? { exam: move(a.exam) } : {}),
+      ...(exam ? { exam } : {}),
       starts: move(a.starts),
       projected: !(series.notified && k === 0),
       notice: series.notice,
+      ...(dated ? { datedBy: dated.source } : {}),
       born: [move(a.born[0]), move(a.born[1])],
       ages: a.ages,
       ageOn: move(a.ageOn),
@@ -194,8 +201,8 @@ function personal(entry: Entry, p: Profile): Check {
 
 /** A sitting as the page shows it: the birth range has done its work. */
 function withoutRange(s: SittingAhead): SittingResult {
-  const { label, applyFrom, applyBy, exam, starts, projected, notice } = s;
-  return { label, applyBy, starts, projected, notice, ...(applyFrom ? { applyFrom } : {}), ...(exam ? { exam } : {}) };
+  const { label, applyFrom, applyBy, exam, starts, projected, notice, datedBy } = s;
+  return { label, applyBy, starts, projected, notice, ...(applyFrom ? { applyFrom } : {}), ...(exam ? { exam } : {}), ...(datedBy ? { datedBy } : {}) };
 }
 
 function forEntry(entry: Entry, p: Profile, today: IsoDate): EntryResult {

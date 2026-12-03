@@ -31,6 +31,14 @@ export interface Sitting {
   readonly born: readonly [IsoDate, IsoDate];
 }
 
+/** A later sitting's dates as an official calendar schedules them, before its notice: never its age range (D49). */
+export interface Scheduled {
+  readonly source: Notice;
+  readonly applyFrom?: IsoDate;
+  readonly applyBy: IsoDate;
+  readonly exam?: IsoDate;
+}
+
 export interface Series {
   readonly id: string;
   readonly notice: Notice;
@@ -39,6 +47,8 @@ export interface Series {
   readonly notified: boolean;
   /** The sitting's name, `k` years after the anchor. */
   readonly label: (k: number) => string;
+  /** Later sittings, by label, whose dates a calendar has published. Drop one when its notice becomes the anchor. */
+  readonly schedule?: Readonly<Record<string, Scheduled>>;
 }
 
 /** What schooling the notice asks for by the time applications close. */
@@ -91,11 +101,15 @@ export const NOTICES = {
   afcat1: { title: 'Indian Air Force, AFCAT 01/2027 notification', dated: '2026-11-12', url: 'https://careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf' },
   afcat2: { title: 'Indian Air Force, AFCAT 02/2026 notification', dated: '2026-05-20', url: 'https://afcat.edcil.co.in/assets/images/news/AFCAT_02_2026/Notification%20for%20AFCAT%20Cycle%2002-2026.pdf' },
   tes52: { title: 'Indian Army, 10+2 TES-52 notification', dated: '2024-05-13', url: 'https://joinindianarmy.nic.in/' },
+  upsc2027: { title: 'UPSC Annual Calendar 2027', dated: '2026-05-20', url: 'https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf' },
   tes57: { title: 'Indian Army, 10+2 TES-57 notification', dated: '2026-10-14', url: 'https://joinindianarmy.nic.in/writereaddata/Portal/NotificationPDF/NOTIFICATION_OF_TES-57.pdf' },
 } as const satisfies Record<string, Notice>;
 const N = NOTICES;
 
 const year = (base: number) => (k: number) => base + k;
+
+/** UPSC's calendar for 2027 (as on 20 May 2026): NDA (II) and CDS (II) 2027 notified 12 May, closing 1 Jun, exam 19 Sep. */
+const UPSC_II_2027: Scheduled = { source: N.upsc2027, applyFrom: '2027-05-12', applyBy: '2027-06-01', exam: '2027-09-19' };
 const ndaYear = year(2026);
 const aisseeYear = year(2027);
 
@@ -107,7 +121,7 @@ function cds(course: { starts1: IsoDate; starts2: IsoDate; ageOn1?: IsoDate; age
       anchor: { applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', starts: course.starts1, ageOn: course.ageOn1 ?? course.starts1, ages: course.ages, born: course.born1 },
     },
     {
-      id: 'cds-2', notice: N.cds2, notified: true, label: (k) => `CDS (II) ${ndaYear(k)}`,
+      id: 'cds-2', notice: N.cds2, notified: true, label: (k) => `CDS (II) ${ndaYear(k)}`, schedule: { 'CDS (II) 2027': UPSC_II_2027 },
       anchor: { applyFrom: '2026-05-20', applyBy: '2026-06-11', exam: '2026-09-13', starts: course.starts2, ageOn: course.ageOn2 ?? course.starts2, ages: course.ages, born: course.born2 },
     },
   ];
@@ -207,7 +221,7 @@ export const ENTRIES: readonly Entry[] = [
         anchor: { applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', starts: '2028-01-01', ageOn: '2028-01-01', ages: [16.5, 19.5], born: ['2008-07-01', '2011-07-01'] },
       },
       {
-        id: 'nda-2', notice: N.nda2, notified: true, label: (k) => `NDA (II) ${ndaYear(k)}`,
+        id: 'nda-2', notice: N.nda2, notified: true, label: (k) => `NDA (II) ${ndaYear(k)}`, schedule: { 'NDA (II) 2027': UPSC_II_2027 },
         anchor: { applyFrom: '2026-05-20', applyBy: '2026-06-11', exam: '2026-09-13', starts: '2027-07-01', ageOn: '2027-07-01', ages: [16.5, 19.5], born: ['2008-01-01', '2011-01-01'] },
       },
     ],

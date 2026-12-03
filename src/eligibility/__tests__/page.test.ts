@@ -38,8 +38,9 @@ describe('ATTEMPTS_PAGE', () => {
     expect(copy).not.toMatch(/\bfree\b|\bAI\b|guarantee|assured|100 ?%|sure[- ]shot|exact(ly)? how many/i);
   });
 
-  it('lists every notice the entries cite, once each, each at its own PDF', () => {
-    const titles = new Set(ENTRIES.flatMap((e) => e.series.map((s) => s.notice.title)));
+  it('lists every notice and calendar the entries cite, once each, each at its own PDF', () => {
+    const titles = new Set(ENTRIES.flatMap((e) => e.series.flatMap((s) => [s.notice.title, ...Object.values(s.schedule ?? {}).map((x) => x.source.title)])));
+    expect(titles).toContain('UPSC Annual Calendar 2027');
     expect(noticesCited().map((n) => n.title).sort()).toEqual([...titles].sort());
     expect(noticesCited().filter((n) => n.url === 'https://www.upsc.gov.in/')).toEqual([]);
   });
