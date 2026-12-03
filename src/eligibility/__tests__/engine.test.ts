@@ -17,13 +17,14 @@ const labels = (p: Partial<Profile>, today: string, id: string) => result(p, tod
 
 describe('the birth range: exact to the day, as UPSC prints it', () => {
   const in12 = { stage: { kind: 'school', cls: 12 } } as const;
+  const past12 = { stage: { kind: 'passed12' } } as const;
 
-  it('NDA (I) 2026: born 1 Jul 2007 to 1 Jul 2010, both days in', () => {
-    const today = '2025-12-15';
-    expect(labels({ ...in12, dob: '2007-06-30' }, today, 'nda')).not.toContain('NDA (I) 2026');
-    expect(labels({ ...in12, dob: '2007-07-01' }, today, 'nda')).toContain('NDA (I) 2026');
-    expect(labels({ ...in12, dob: '2010-07-01' }, today, 'nda')).toContain('NDA (I) 2026');
-    expect(labels({ ...in12, dob: '2010-07-02' }, today, 'nda')).not.toContain('NDA (I) 2026');
+  it('NDA (I) 2027: born 1 Jul 2008 to 1 Jul 2011, both days in', () => {
+    const today = '2026-12-03';
+    expect(labels({ ...in12, dob: '2008-06-30' }, today, 'nda')).not.toContain('NDA (I) 2027');
+    expect(labels({ ...in12, dob: '2008-07-01' }, today, 'nda')).toContain('NDA (I) 2027');
+    expect(labels({ ...in12, dob: '2011-07-01' }, today, 'nda')).toContain('NDA (I) 2027');
+    expect(labels({ ...in12, dob: '2011-07-02' }, today, 'nda')).not.toContain('NDA (I) 2027');
   });
 
   it('NDA (II) 2026: born 1 Jan 2008 to 1 Jan 2011, both days in', () => {
@@ -34,10 +35,10 @@ describe('the birth range: exact to the day, as UPSC prints it', () => {
     expect(labels({ ...in12, dob: '2011-01-02' }, today, 'nda')).not.toContain('NDA (II) 2026');
   });
 
-  it('a later sitting is its own notice a year on: NDA (I) 2027 takes 1 Jul 2008 to 1 Jul 2011', () => {
-    const today = '2026-11-30';
-    expect(labels({ ...in12, dob: '2008-06-30' }, today, 'nda')).not.toContain('NDA (I) 2027');
-    expect(labels({ ...in12, dob: '2008-07-01' }, today, 'nda')).toContain('NDA (I) 2027');
+  it('a later sitting is its own notice a year on: NDA (I) 2028 takes 1 Jul 2009 to 1 Jul 2012', () => {
+    const today = '2026-12-03';
+    expect(labels({ ...past12, dob: '2009-06-30' }, today, 'nda')).not.toContain('NDA (I) 2028');
+    expect(labels({ ...past12, dob: '2009-07-01' }, today, 'nda')).toContain('NDA (I) 2028');
   });
 });
 
@@ -49,8 +50,8 @@ describe('sittings left', () => {
 
   it('backs the FAQ: age alone allows six NDA sittings, seven on a boundary birthday', () => {
     const past12 = { stage: { kind: 'passed12' } } as const;
-    expect(labels({ ...past12, dob: '2010-03-15' }, '2025-12-01', 'nda')).toHaveLength(6);
-    expect(labels({ ...past12, dob: '2010-07-01' }, '2025-12-01', 'nda')).toHaveLength(7);
+    expect(labels({ ...past12, dob: '2011-03-15' }, '2026-12-03', 'nda')).toHaveLength(6);
+    expect(labels({ ...past12, dob: '2011-07-01' }, '2026-12-03', 'nda')).toHaveLength(7);
   });
 
   it('backs the FAQ: in Class 11 at the usual age, three or four', () => {

@@ -38,11 +38,10 @@ describe('ATTEMPTS_PAGE', () => {
     expect(copy).not.toMatch(/\bfree\b|\bAI\b|guarantee|assured|100 ?%|sure[- ]shot|exact(ly)? how many/i);
   });
 
-  it('lists every notice the entries cite, once each, even two that share a link', () => {
+  it('lists every notice the entries cite, once each, each at its own PDF', () => {
     const titles = new Set(ENTRIES.flatMap((e) => e.series.map((s) => s.notice.title)));
     expect(noticesCited().map((n) => n.title).sort()).toEqual([...titles].sort());
-    // UPSC's own PDFs of the two December notices are gone from its site: both link to UPSC, named in the text.
-    expect(noticesCited().filter((n) => n.url === 'https://www.upsc.gov.in/').map((n) => n.title)).toHaveLength(2);
+    expect(noticesCited().filter((n) => n.url === 'https://www.upsc.gov.in/')).toEqual([]);
   });
 });
 

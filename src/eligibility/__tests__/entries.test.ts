@@ -57,10 +57,13 @@ describe('ENTRIES', () => {
 
   it('matches the notices word for word where they print the range', () => {
     const born = (entry: string, id: string) => ENTRIES.find((e) => e.id === entry)!.series.find((s) => s.id === id)!.anchor.born;
-    expect(born('nda', 'nda-1')).toEqual(['2007-07-01', '2010-07-01']);
+    expect(born('nda', 'nda-1')).toEqual(['2008-07-01', '2011-07-01']);
     expect(born('nda', 'nda-2')).toEqual(['2008-01-01', '2011-01-01']);
     expect(born('tes', 'tes-jul')).toEqual(['2008-01-01', '2011-01-01']);
-    expect(born('cds-ima', 'cds-1')).toEqual(['2003-01-02', '2008-01-01']);
+    expect(born('cds-ima', 'cds-1')).toEqual(['2004-01-01', '2009-01-01']);
+    expect(born('cds-ina', 'cds-1')).toEqual(['2004-01-01', '2009-01-01']);
+    expect(born('cds-afa', 'cds-1')).toEqual(['2004-01-01', '2008-01-01']);
+    expect(born('cds-ota', 'cds-1')).toEqual(['2003-01-01', '2009-01-01']);
     expect(born('cds-ima', 'cds-2')).toEqual(['2003-07-01', '2008-07-01']);
     expect(born('cds-afa', 'cds-2')).toEqual(['2003-07-01', '2007-07-01']);
     expect(born('cds-ota', 'cds-2')).toEqual(['2002-07-01', '2008-07-01']);
@@ -77,7 +80,9 @@ describe('ENTRIES', () => {
 
   it('names each sitting the way its notice does', () => {
     const label = (entry: string, id: string, k: number) => ENTRIES.find((e) => e.id === entry)!.series.find((s) => s.id === id)!.label(k);
-    expect(label('nda', 'nda-1', 0)).toBe('NDA (I) 2026');
+    expect(label('nda', 'nda-1', 0)).toBe('NDA (I) 2027');
+    expect(label('cds-ima', 'cds-1', 0)).toBe('CDS (I) 2027');
+    expect(label('cds-ima', 'cds-2', 1)).toBe('CDS (II) 2027');
     expect(label('nda', 'nda-2', 1)).toBe('NDA (II) 2027');
     expect(label('tes', 'tes-jul', 0)).toBe('TES-57');
     expect(label('tes', 'tes-jul', 1)).toBe('TES-59');
@@ -95,6 +100,22 @@ describe('ENTRIES', () => {
     expect(s.notified).toBe(true);
     expect(s.notice.url).toBe('https://careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf');
     expect(s.anchor).toMatchObject({ applyFrom: '2026-11-12', applyBy: '2026-12-11', exam: '2027-01-31', starts: '2028-01-01', ageOn: '2028-01-01' });
+  });
+
+  it('takes NDA (I) and CDS (I) 2027 from their own notices: applications 2 to 22 Dec 2026, exam 11 Apr 2027, courses from January 2028', () => {
+    const s = (entry: string, id: string) => ENTRIES.find((e) => e.id === entry)!.series.find((x) => x.id === id)!;
+    const nda = s('nda', 'nda-1');
+    expect(nda.notified).toBe(true);
+    expect(nda.notice).toMatchObject({ title: 'UPSC Examination Notice 3/2027-NDA-I', dated: '2026-12-02', url: 'https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf' });
+    expect(nda.anchor).toMatchObject({ applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', starts: '2028-01-01', ageOn: '2028-01-01' });
+    for (const id of ['cds-ima', 'cds-ina', 'cds-afa', 'cds-ota']) {
+      const cds = s(id, 'cds-1');
+      expect(cds.notice, id).toMatchObject({ title: 'UPSC Examination Notice 4/2027-CDS-I', dated: '2026-12-02', url: 'https://www.upsc.gov.in/uploads/2026/09/Notif-CDSE-I-27-Engl-02122027.pdf' });
+      expect(cds.anchor, id).toMatchObject({ applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', ageOn: '2028-01-01' });
+    }
+    // OTA's 127th course starts in April; its ages are counted on 1 January, as for the academies.
+    expect(s('cds-ima', 'cds-1').anchor.starts).toBe('2028-01-01');
+    expect(s('cds-ota', 'cds-1').anchor.starts).toBe('2028-04-01');
   });
 
   it('links each written exam to its page on PYQ Vault, mocks where PYQ Vault has them', () => {

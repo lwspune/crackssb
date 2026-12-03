@@ -7,7 +7,7 @@ import type { IsoDate } from './dates.ts';
  * (engine.ts), which keeps each notice's own convention at the boundary day: the notices differ on it, even
  * between the two sittings of one exam (NDA (I) 2026 starts its range on the 1st, CDS (I) 2026 on the 2nd).
  *
- * Read from the notices on 2026-11-30. When a new notice comes out, move the anchor to it.
+ * Read from the notices on 2026-11-30; NDA (I) and CDS (I) 2027 on 2026-12-03. When a new notice comes out, move the anchor to it.
  */
 
 export interface Notice {
@@ -84,9 +84,9 @@ export const NOTICES = {
   aissee: { title: 'NTA, AISSEE-2027 Information Bulletin', dated: '2026-11-03', url: `${NTA_CDN}/2026/11/202611031403322790.pdf` },
   rms: { title: 'NTA, RMS CET-2026 Information Bulletin', dated: '2026-09-23', url: `${NTA_CDN}/2026/10/20261015369621797.pdf` },
   rimc: { title: 'NTA, RIMCEE-2026 Information Bulletin', dated: '2026-09-01', url: `${NTA_CDN}/2026/09/202609011042052466.pdf` },
-  nda1: { title: 'UPSC Examination Notice 3/2026-NDA-I', dated: '2025-12-10', url: 'https://www.upsc.gov.in/' },
+  nda1: { title: 'UPSC Examination Notice 3/2027-NDA-I', dated: '2026-12-02', url: 'https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf' },
   nda2: { title: 'UPSC Examination Notice 10/2026-NDA-II', dated: '2026-05-20', url: 'https://www.upsc.gov.in/uploads/2026/06/Notif-NDA-II-2026-Engl-200526.pdf' },
-  cds1: { title: 'UPSC Examination Notice 4/2026-CDS-I', dated: '2025-12-10', url: 'https://www.upsc.gov.in/' },
+  cds1: { title: 'UPSC Examination Notice 4/2027-CDS-I', dated: '2026-12-02', url: 'https://www.upsc.gov.in/uploads/2026/09/Notif-CDSE-I-27-Engl-02122027.pdf' },
   cds2: { title: 'UPSC Examination Notice 11/2026-CDS-II', dated: '2026-05-20', url: 'https://www.upsc.gov.in/uploads/2026/06/Notif-CDS-II-2026-Engl-200526-1.pdf' },
   afcat1: { title: 'Indian Air Force, AFCAT 01/2027 notification', dated: '2026-11-12', url: 'https://careerairforce.gov.in/sites/default/files/2026-11/Notification-for-AFCAT-2027.pdf' },
   afcat2: { title: 'Indian Air Force, AFCAT 02/2026 notification', dated: '2026-05-20', url: 'https://afcat.edcil.co.in/assets/images/news/AFCAT_02_2026/Notification%20for%20AFCAT%20Cycle%2002-2026.pdf' },
@@ -99,12 +99,12 @@ const year = (base: number) => (k: number) => base + k;
 const ndaYear = year(2026);
 const aisseeYear = year(2027);
 
-/** UPSC's two sittings of CDS (2026), with each academy's course and range. */
+/** UPSC's two sittings of CDS, (I) 2027 and (II) 2026, with each academy's course and range. */
 function cds(course: { starts1: IsoDate; starts2: IsoDate; ageOn1?: IsoDate; ageOn2?: IsoDate; ages: [number, number]; born1: [IsoDate, IsoDate]; born2: [IsoDate, IsoDate] }): Series[] {
   return [
     {
-      id: 'cds-1', notice: N.cds1, notified: true, label: (k) => `CDS (I) ${ndaYear(k)}`,
-      anchor: { applyFrom: '2025-12-10', applyBy: '2025-12-30', exam: '2026-04-12', starts: course.starts1, ageOn: course.ageOn1 ?? course.starts1, ages: course.ages, born: course.born1 },
+      id: 'cds-1', notice: N.cds1, notified: true, label: (k) => `CDS (I) ${aisseeYear(k)}`,
+      anchor: { applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', starts: course.starts1, ageOn: course.ageOn1 ?? course.starts1, ages: course.ages, born: course.born1 },
     },
     {
       id: 'cds-2', notice: N.cds2, notified: true, label: (k) => `CDS (II) ${ndaYear(k)}`,
@@ -203,8 +203,8 @@ export const ENTRIES: readonly Entry[] = [
     id: 'nda', name: 'NDA', group: 'officer', summary: 'National Defence Academy: Army, Navy and Air Force, straight after Class 12.',
     series: [
       {
-        id: 'nda-1', notice: N.nda1, notified: true, label: (k) => `NDA (I) ${ndaYear(k)}`,
-        anchor: { applyFrom: '2025-12-10', applyBy: '2025-12-30', exam: '2026-04-12', starts: '2027-01-01', ageOn: '2027-01-01', ages: [16.5, 19.5], born: ['2007-07-01', '2010-07-01'] },
+        id: 'nda-1', notice: N.nda1, notified: true, label: (k) => `NDA (I) ${aisseeYear(k)}`,
+        anchor: { applyFrom: '2026-12-02', applyBy: '2026-12-22', exam: '2027-04-11', starts: '2028-01-01', ageOn: '2028-01-01', ages: [16.5, 19.5], born: ['2008-07-01', '2011-07-01'] },
       },
       {
         id: 'nda-2', notice: N.nda2, notified: true, label: (k) => `NDA (II) ${ndaYear(k)}`,
@@ -240,7 +240,7 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'cds-ima', name: 'CDS: IMA', group: 'officer', summary: 'Indian Military Academy, Dehradun: a permanent commission in the Army.',
-    series: cds({ starts1: '2027-01-01', starts2: '2027-07-01', ages: [19, 24], born1: ['2003-01-02', '2008-01-01'], born2: ['2003-07-01', '2008-07-01'] }),
+    series: cds({ starts1: '2028-01-01', starts2: '2027-07-01', ages: [19, 24], born1: ['2004-01-01', '2009-01-01'], born2: ['2003-07-01', '2008-07-01'] }),
     education: { kind: 'degree' },
     menOnly: true,
     marital: 'unmarried',
@@ -250,7 +250,7 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'cds-ina', name: 'CDS: INA', group: 'officer', summary: 'Indian Naval Academy, Ezhimala: the Navy’s executive branch.',
-    series: cds({ starts1: '2027-01-01', starts2: '2027-07-01', ages: [19, 24], born1: ['2003-01-02', '2008-01-01'], born2: ['2003-07-01', '2008-07-01'] }),
+    series: cds({ starts1: '2028-01-01', starts2: '2027-07-01', ages: [19, 24], born1: ['2004-01-01', '2009-01-01'], born2: ['2003-07-01', '2008-07-01'] }),
     education: { kind: 'degree' },
     menOnly: true,
     marital: 'unmarried',
@@ -261,7 +261,7 @@ export const ENTRIES: readonly Entry[] = [
   },
   {
     id: 'cds-afa', name: 'CDS: AFA', group: 'officer', summary: 'Air Force Academy, Hyderabad: the flying branch.',
-    series: cds({ starts1: '2027-01-01', starts2: '2027-07-01', ages: [20, 24], born1: ['2003-01-02', '2007-01-01'], born2: ['2003-07-01', '2007-07-01'] }),
+    series: cds({ starts1: '2028-01-01', starts2: '2027-07-01', ages: [20, 24], born1: ['2004-01-01', '2008-01-01'], born2: ['2003-07-01', '2007-07-01'] }),
     education: { kind: 'degree' },
     menOnly: true,
     marital: 'unmarried',
@@ -273,8 +273,8 @@ export const ENTRIES: readonly Entry[] = [
   {
     id: 'cds-ota', name: 'CDS: OTA', group: 'officer', summary: 'Officers Training Academy, Chennai: a short service commission in the Army. Men and women.',
     series: cds({
-      starts1: '2027-04-01', ageOn1: '2027-01-01', starts2: '2027-10-01', ageOn2: '2027-07-01', ages: [19, 25],
-      born1: ['2002-01-02', '2008-01-01'], born2: ['2002-07-01', '2008-07-01'],
+      starts1: '2028-04-01', ageOn1: '2028-01-01', starts2: '2027-10-01', ageOn2: '2027-07-01', ages: [19, 25],
+      born1: ['2003-01-01', '2009-01-01'], born2: ['2002-07-01', '2008-07-01'],
     }),
     education: { kind: 'degree' },
     marital: 'ota',

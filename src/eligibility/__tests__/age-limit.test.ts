@@ -34,14 +34,14 @@ describe('AGE_LIMIT_EXAMS', () => {
 });
 
 describe('ageLimitView', () => {
-  it('answers NDA in its first line, from the next sitting, marked expected while no notice is out', () => {
+  it('answers NDA in its first line, from the next sitting’s own notice', () => {
     const v = view('nda');
     expect(v.title).toBe('NDA Age Limit 2027');
     expect(v.sections[0].rows.map((r) => r.label)).toEqual(['NDA (I) 2027', 'NDA (II) 2027']);
     const first = v.sections[0].rows[0];
-    expect(first).toMatchObject({ born: ['2008-07-01', '2011-07-01'], ages: [16.5, 19.5], ageOn: '2028-01-01', projected: true });
+    expect(first).toMatchObject({ born: ['2008-07-01', '2011-07-01'], ages: [16.5, 19.5], ageOn: '2028-01-01', projected: false });
     expect(v.answer[0]).toBe('For NDA (I) 2027, you must be born between 1 Jul 2008 and 1 Jul 2011, both days included: aged 16½ to 19½ on 1 Jan 2028.');
-    expect(v.answer[1]).toBe('Expected: these dates follow UPSC Examination Notice 3/2026-NDA-I, the latest notice read here. Check the new notice before you apply.');
+    expect(v.answer[1]).toBe('Applications open 2 Dec 2026 and close 22 Dec 2026.');
   });
 
   it('never says no notice exists: a new one can be out before its series is moved to it', () => {
@@ -54,7 +54,7 @@ describe('ageLimitView', () => {
 
   it('groups academies with the same range in the CDS answer', () => {
     expect(view('cds').answer[0]).toBe(
-      'For CDS (I) 2027: IMA and INA, born 2 Jan 2004 to 1 Jan 2009; AFA, born 2 Jan 2004 to 1 Jan 2008; OTA, born 2 Jan 2003 to 1 Jan 2009. Both days included.',
+      'For CDS (I) 2027: IMA and INA, born 1 Jan 2004 to 1 Jan 2009; AFA, born 1 Jan 2004 to 1 Jan 2008; OTA, born 1 Jan 2003 to 1 Jan 2009. Both days included.',
     );
   });
 
@@ -144,7 +144,7 @@ describe('hubView', () => {
 
   it('has one row per exam, linking to its page, with its next sitting', () => {
     expect(hub.rows.map((r) => r.path)).toEqual(AGE_LIMIT_EXAMS.map((e) => `/age-limit/${e.slug}`));
-    expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'nda')]).toMatchObject({ exam: 'NDA', ages: '16½ to 19½', next: 'NDA (I) 2027', expected: true });
+    expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'nda')]).toMatchObject({ exam: 'NDA', ages: '16½ to 19½', next: 'NDA (I) 2027', expected: false });
     expect(hub.rows[AGE_LIMIT_EXAMS.findIndex((e) => e.slug === 'cds')].ages).toBe('19 to 24 (IMA, INA), 20 to 24 (AFA), 19 to 25 (OTA)');
   });
 

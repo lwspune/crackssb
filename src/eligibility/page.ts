@@ -18,7 +18,7 @@ export const ATTEMPTS_PAGE = {
     'Enter your date of birth and where you study. See every sitting left for NDA, CDS, AFCAT, Army TES, Sainik Schools, RMS and RIMC, from the latest official notices.',
     'We ask for the candidate’s name, a mobile number and city, and CadetPrep keeps them with your answers to contact you about preparation.',
   ],
-  reviewed: '2026-11-30',
+  reviewed: '2026-12-03',
   how: [
     'Age is checked against the birth dates each notice prints, to the day.',
     'Schooling is checked on the day applications close. Appearing in Class 12 counts for NDA; the final year of a degree counts for CDS and AFCAT.',
