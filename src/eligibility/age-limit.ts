@@ -10,8 +10,9 @@ import { ATTEMPTS_PAGE } from './page.ts';
 /**
  * The age-limit pages: one per exam people search for ("NDA age limit"), each answering in its first line. Every
  * date is the engine's, from the notices in entries.ts, so a page cannot disagree with the attempts calculator, and
- * moving a series to its new notice updates its page. Sittings shown are a closed one while its exam is ahead (D49)
- * and those whose applications close in the next twelve months; the calculator gives a person all of theirs.
+ * moving a series to its new notice updates its page. Sittings shown (D49): a closed one while its exam is ahead,
+ * those whose applications close in the next twelve months, and each series' next one after; the calculator gives a
+ * person all of theirs.
  */
 
 export interface AgeLimitExam {
@@ -120,7 +121,14 @@ function sectionsFor(page: AgeLimitExam, today: IsoDate): AgeLimitSection[] {
   const until = addMonths(today, CLOSE_WITHIN_MONTHS);
   return page.entries.map(({ id, short }) => {
     const entry = entryById(id);
-    const all = entry.series.flatMap((s) => sittingsAhead(s, today, until, { closed: true })).sort(byApplyBy);
+    // Each series' sittings closing within the year, and its next one after (D49): searches run a year ahead.
+    const all = entry.series
+      .flatMap((s) => {
+        const ahead = sittingsAhead(s, today, undefined, { closed: true });
+        const after = ahead.find((r) => r.applyBy > until);
+        return [...ahead.filter((r) => r.applyBy <= until), ...(after ? [after] : [])];
+      })
+      .sort(byApplyBy);
     const rows = all.filter((r) => stillShown(r, all, today));
     return { entryId: id, name: entry.name, short, summary: entry.summary, rows, rules: rulesFor(entry, page.who), pyqVault: entry.pyqVault, ssb: entry.ssb };
   });
