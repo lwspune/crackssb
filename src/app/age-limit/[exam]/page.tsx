@@ -34,10 +34,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const d = dayMonthYear;
 const reviewedText = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-/** A sitting's date as it is known: printed, scheduled by a calendar (named), or about a month while expected. */
-function dateCell(r: SittingAhead, date: string) {
-  if (r.datedBy) return <>{d(date)}<span className="mt-1 block text-xs text-muted-foreground">{r.datedBy.title}</span></>;
-  return r.projected ? `about ${monthYear(date)}` : d(date);
+/** A sitting's date as it is known: printed or scheduled by a calendar (named under it), or about a month while expected. */
+function dateText(r: SittingAhead, date: string): string {
+  return r.projected && !r.datedBy ? `about ${monthYear(date)}` : d(date);
 }
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -94,8 +93,7 @@ export default async function AgeLimitPage({ params }: Props) {
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">Sitting</th>
                       <th scope="col" className="px-4 py-3 font-semibold">Born between</th>
-                      <th scope="col" className="px-4 py-3 font-semibold">Apply by</th>
-                      {s.rows.some((r) => r.exam) && <th scope="col" className="px-4 py-3 font-semibold">Exam</th>}
+                      <th scope="col" className="px-4 py-3 font-semibold">Dates</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -110,8 +108,11 @@ export default async function AgeLimitPage({ params }: Props) {
                           {d(r.born[0])} – {d(r.born[1])}
                           <span className="mt-1 block text-xs text-muted-foreground">aged {agesText(r.ages)} on {d(r.ageOn)}</span>
                         </td>
-                        <td className="px-4 py-3 tabular-nums">{dateCell(r, r.applyBy)}</td>
-                        {s.rows.some((x) => x.exam) && <td className="px-4 py-3 tabular-nums">{r.exam ? dateCell(r, r.exam) : '–'}</td>}
+                        <td className="px-4 py-3 tabular-nums">
+                          <span className="block"><span className="text-muted-foreground">Apply by</span> {dateText(r, r.applyBy)}</span>
+                          {r.exam && <span className="mt-1 block"><span className="text-muted-foreground">Exam</span> {dateText(r, r.exam)}</span>}
+                          {r.datedBy && <span className="mt-1 block text-xs text-muted-foreground">{r.datedBy.title}</span>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
